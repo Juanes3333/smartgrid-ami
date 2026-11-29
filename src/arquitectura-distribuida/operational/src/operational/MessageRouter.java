@@ -1,0 +1,2 @@
+package co.edu.icesi.smartgrid.operational;
+public final class MessageRouter {public static String key(DatagramValidator.Message m){return m.kind().equals("field")?"field.report":m.payload().endsWith(",NORMAL")?"telemetry.normal":"telemetry.critical";}}

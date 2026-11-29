@@ -1,0 +1,7 @@
+package co.edu.icesi.smartgrid.operational;
+import com.rabbitmq.client.*; import java.util.*;
+final class Broker {
+ static String env(String k,String d){return System.getenv().getOrDefault(k,d);} static String required(String k){String v=System.getenv(k);if(v==null||v.isBlank())throw new IllegalStateException("Missing "+k);return v;}
+ static Connection connect()throws Exception{ConnectionFactory f=new ConnectionFactory();f.setHost(env("AMI_RABBIT_HOST","localhost"));f.setPort(Integer.parseInt(env("AMI_RABBIT_PORT","5672")));f.setVirtualHost(env("AMI_RABBIT_VHOST","/"));f.setUsername(required("AMI_RABBIT_USER"));f.setPassword(required("AMI_RABBIT_PASSWORD"));f.setAutomaticRecoveryEnabled(true);return f.newConnection();}
+ static void declare(Channel c)throws Exception{c.exchangeDeclare("AMIExchange","direct",true);Map<String,Object> dlx=Map.of("x-dead-letter-exchange","AMIExchange","x-dead-letter-routing-key","dead");String[] q={"TelemetryQueue","CriticalEventQueue","FieldReportQueue","DeadLetterQueue"},k={"telemetry.normal","telemetry.critical","field.report","dead"};for(int i=0;i<q.length;i++){c.queueDeclare(q[i],true,false,false,i==3?Map.of():dlx);c.queueBind(q[i],"AMIExchange",k[i]);}}
+}

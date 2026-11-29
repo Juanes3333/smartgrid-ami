@@ -1,0 +1,66 @@
+# Overlay del compose.r7.yml; mismo proyecto y broker. No ejecutar de forma aislada.
+x-op: &op
+  image: eclipse-temurin:17-jre
+  volumes:
+    - ${AMI_OP_DIST:?Define AMI_OP_DIST}:/opt/op:ro
+  environment: &broker
+    AMI_RABBIT_HOST: rabbitmq
+    AMI_RABBIT_USER: ${AMI_RABBIT_USER:-}
+    AMI_RABBIT_PASSWORD: ${AMI_RABBIT_PASSWORD:-}
+    AMI_PERSIST_URL: http://operational-persistence:8080/persist
+  cpus: 1
+  mem_limit: 512m
+services:
+  operational-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: smartgrid
+      POSTGRES_USER: smartgrid
+      POSTGRES_PASSWORD: ${AMI_OP_DB_PASSWORD:-}
+    volumes:
+      - operational-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U smartgrid -d smartgrid']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    cpus: 1
+    mem_limit: 512m
+  operational-persistence:
+    <<: *op
+    command: [java, -cp, /opt/op/operational.jar, co.edu.icesi.smartgrid.operational.OperationalPersistenceService]
+    environment:
+      AMI_DB_URL: jdbc:postgresql://operational-db:5432/smartgrid
+      AMI_DB_USER: smartgrid
+      AMI_DB_PASSWORD: ${AMI_OP_DB_PASSWORD:-}
+    depends_on:
+      operational-db: {condition: service_healthy}
+    ports: ['127.0.0.1:38082:8080']
+  gateway:
+    <<: *op
+    command: [java, -cp, /opt/op/operational.jar, co.edu.icesi.smartgrid.operational.TelemetryGateway]
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+    ports: ['127.0.0.1:38081:8080']
+  telemetry-worker:
+    <<: *op
+    command: [java, -cp, /opt/op/operational.jar, co.edu.icesi.smartgrid.operational.TelemetryWorker]
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+      operational-persistence: {condition: service_started}
+    cpus: ${AMI_TELEMETRY_CPUS:-1}
+    mem_limit: ${AMI_TELEMETRY_MEM:-512m}
+  critical-event-worker:
+    <<: *op
+    command: [java, -cp, /opt/op/operational.jar, co.edu.icesi.smartgrid.operational.CriticalEventWorker]
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+      operational-persistence: {condition: service_started}
+  field-report-worker:
+    <<: *op
+    command: [java, -cp, /opt/op/operational.jar, co.edu.icesi.smartgrid.operational.FieldReportWorker]
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+      operational-persistence: {condition: service_started}
+volumes:
+  operational-data:

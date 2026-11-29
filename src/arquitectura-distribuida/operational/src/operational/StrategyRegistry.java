@@ -1,0 +1,3 @@
+package co.edu.icesi.smartgrid.operational;
+import java.util.Map;import java.util.function.Supplier;
+public final class StrategyRegistry {public record Classification(String category,String priority){} private static final Map<String,Supplier<Classification>> RULES=Map.of("NORMAL",()->new Classification("NORMAL","NONE"),"VOLTAGE_SAG",()->new Classification("VOLTAGE_SAG","HIGH"),"TAMPER_ALARM",()->new Classification("FRAUD","HIGH"),"OVERLOAD",()->new Classification("OVERLOAD","HIGH"),"LAST_GASP",()->new Classification("OUTAGE","CRITICAL"));public static Classification classify(String code){return RULES.get(code).get();}}
