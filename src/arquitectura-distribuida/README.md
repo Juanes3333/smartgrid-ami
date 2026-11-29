@@ -14,5 +14,11 @@ Compilar: `(cd ../analitica-r7 && mvn install) && mvn package`.
 
 **Histórico (R7):** patrón Coordinator-Worker con particiones por mes.
 - La lógica del coordinador, del worker y del agregador ya está implementada y validada en [`src/analitica-r7`](../analitica-r7), paquete `distributed`.
-- **Pendiente (Persona 2):** adaptadores RabbitMQ de `EnergyAnalysisCoordinator`, `EnergyAnalysisWorker` y `ResultAggregator`, cuando se cierre el esquema del resultado.
+- **Adaptadores (Persona 2), paquete `analytics`:**
+  - `EnergyAnalysisCoordinator`, `EnergyAnalysisWorker` y `ResultAggregator`: la lógica de cada rol, sin transporte;
+  - `AnalysisMessages`: el JSON de tarea y de resultado. `quality` va como `{"counts": {...}, "samples": {...}}`;
+  - `AnalyticsCoordinatorNode` (coordinador y agregador) y `AnalyticsWorkerNode` (1..N copias): los procesos conectados a RabbitMQ, con mensajes persistentes, confirmaciones del broker, ACK manual después del efecto, NACK a la DLQ y prefetch 1 en los workers.
+- **Ejecución en 205m05:** `bash scripts/r7/run_r7_distributed_remote.sh <dir_dist> r7.properties <N_workers>`. El worker y el coordinador deben usar el **mismo `.properties`**.
+- **Probado sin broker** (`DistributedFlowTest`): coordinador → JSON → worker → JSON → agregador, con resultados desordenados, uno repetido y uno de otro análisis. Escribe los mismos archivos, byte a byte, que el secuencial. **Falta probarlo contra un broker real.**
+- **Limitaciones del prototipo:** un análisis a la vez por cola de resultados. El agregador guarda los parciales en memoria: si se cae, el análisis se relanza completo.
 - Diseño: [`docs/r7/ANALYTICS_DESIGN.md`](../../docs/r7/ANALYTICS_DESIGN.md) §8–9.

@@ -61,7 +61,21 @@ public final class R7AnalysisRunner {
                     System.err.printf("[R7] %,d lecturas procesadas (%.1f s)%n", rows, (System.nanoTime() - t0) / 1e9));
         }
         long tProcessed = System.nanoTime();
+        Map<String, String> extra = new TreeMap<>();
+        taskMillis.forEach((id, ms) -> extra.put("task." + id + ".ms", String.valueOf(ms)));
+        writeResults(cfg, config, r, byMonth ? "partition=month (tareas en secuencia, un proceso)" : "sequential",
+                entryPoint, extra, start, t0, tProcessed, cpu0);
+        return r;
+    }
 
+    /**
+     * Escribe los 4 CSV, data_quality.txt y run_metadata.properties. {@code t0}/{@code cpu0} son el inicio de
+     * la medición; {@code extra} se agrega a los metadatos (p. ej. tiempos por tarea o datos del distribuido).
+     */
+    public static void writeResults(AnalysisConfig cfg, Path config, EnergyLossAnalysisService.Result r,
+                                    String runMode, String entryPoint, Map<String, String> extra,
+                                    Instant start, long t0, long tProcessed, long cpu0) throws IOException {
+        Files.createDirectories(cfg.outputDir());
         ResultCsvWriter w = new ResultCsvWriter();
         w.writeMonthly(cfg.outputDir().resolve("transformer_monthly.csv"), r.transformerMonthly());
         w.writeMonthly(cfg.outputDir().resolve("circuit_monthly.csv"), r.circuitMonthly());
@@ -73,8 +87,8 @@ public final class R7AnalysisRunner {
         Map<String, String> meta = new TreeMap<>();
         meta.put("run.start", start.toString());
         meta.put("run.entryPoint", entryPoint);
-        meta.put("run.mode", byMonth ? "partition=month (tareas en secuencia, un proceso)" : "sequential");
-        taskMillis.forEach((id, ms) -> meta.put("task." + id + ".ms", String.valueOf(ms)));
+        meta.put("run.mode", runMode);
+        meta.putAll(extra);
         meta.put("run.host", InetAddress.getLocalHost().getHostName());
         meta.put("run.java.version", System.getProperty("java.version"));
         meta.put("run.jvm.maxHeapBytes", String.valueOf(Runtime.getRuntime().maxMemory()));
@@ -114,7 +128,6 @@ public final class R7AnalysisRunner {
         System.out.printf("[R7] Tiempo procesamiento: %.2f s | total: %.2f s | heap pico: %.1f MB%n",
                 (tProcessed - t0) / 1e9, (t1 - t0) / 1e9, peakHeap() / 1048576.0);
         System.out.println("[R7] Resultados en " + cfg.outputDir().toAbsolutePath());
-        return r;
     }
 
     private static void writeQuality(Path file, EnergyLossAnalysisService.Result r) throws IOException {
@@ -158,7 +171,8 @@ public final class R7AnalysisRunner {
         return sum;
     }
 
-    private static long processCpuNanos() {
+    /** CPU consumida por este proceso (ns), o -1 si la JVM no la expone. */
+    public static long processCpuNanos() {
         if (ManagementFactory.getOperatingSystemMXBean() instanceof com.sun.management.OperatingSystemMXBean os) {
             return os.getProcessCpuTime();
         }

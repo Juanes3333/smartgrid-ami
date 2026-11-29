@@ -115,6 +115,20 @@ public final class EnergyLossAnalysisService {
         return new PartitionedRun(r, m.taskMillis(), m.tasks());
     }
 
+    /**
+     * Balance a partir de los parciales ya unidos por {@link PartitionResultAggregator}: lo usa el
+     * {@code ResultAggregator} del distribuido cuando las tareas llegaron por cola. Carga la topología de la
+     * configuración y aplica el mismo cálculo que {@link #run}.
+     */
+    public Result analyzeMerged(AnalysisConfig cfg, PartitionResultAggregator.Merged m) throws IOException {
+        GridTopology topology = new GridTopology();
+        TopologyCsvLoader loader = new TopologyCsvLoader();
+        long skipped = 0;
+        for (TopologyCsvLoader.Relation r : cfg.topology()) skipped += loader.load(r, topology);
+        return analyze(topology, m.energy(), cfg.months(), cfg.criticalThresholdPct(), cfg.minConsecutiveMonths(),
+                m.quality(), skipped, m.rowsRead(), m.readingsAccepted(), m.bytesRead(), m.tasks());
+    }
+
     /** Parte puramente de cálculo, reutilizable si las lecturas llegan por otra vía (BD, servicio, etc.). */
     public Result analyze(GridTopology topology, MonthlyEnergyTable energy, Collection<YearMonth> requestedMonths,
                           Double thresholdPct, int minConsecutiveMonths, DataQualityReport quality,

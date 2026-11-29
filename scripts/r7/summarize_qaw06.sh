@@ -28,7 +28,7 @@ prop() { sed -n "s/^$2=//p" "$1/run_metadata.properties" | head -1; }
     [ -f "$d/run_metadata.properties" ] || continue
     name=$(basename "$d"); mode="${name#*_}"
     total=$(prop "$d" time.totalMs); cpu=$(prop "$d" resources.processCpuMs); heap=$(prop "$d" resources.peakHeapUsedBytes)
-    log=$(ls "$d"/r7_run_*.log 2>/dev/null | head -1 || true)
+    log=$(ls "$d"/r7_run_*.log "$d"/r7_dist_*.log 2>/dev/null | head -1 || true)
     rss=""; load=""
     if [ -n "$log" ]; then
       rss=$(sed -n 's/.*Maximum resident set size (kbytes): //p' "$log" | head -1)

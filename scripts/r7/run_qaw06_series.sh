@@ -16,6 +16,8 @@
 #   PAIR        modos de cada franja (def. "seq month"; se invierte en franjas pares)
 #               "mono" = análisis R7 dentro del monolito (MonolithMain r7); requiere
 #               MONO_CP=monolito-base.jar:analitica-r7.jar
+#               "dist1", "dist2", ... = distribuido con 1, 2, ... workers por RabbitMQ;
+#               requiere DIST_DIR (jar + lib/) y AMI_RABBIT_* en el entorno
 #   MAX_LOAD    carga de 1 min máxima para empezar una corrida (def. 3)
 #   SLOT_WAIT_S espera máxima por carga antes de cada corrida; si se supera,
 #               se salta el resto de la franja (def. 2400 = 40 min)
@@ -106,10 +108,19 @@ for at in $SLOTS; do
     arg=""; jar="$JAR"
     [ "$mode" = "month" ] && arg="--partition=month"
     [ "$mode" = "mono" ] && { arg="--monolith"; jar="${MONO_CP:?MONO_CP=monolito.jar:analitica-r7.jar requerido para el modo mono}"; }
+    runner="run_r7_remote.sh"
+    case "$mode" in dist[0-9]*)
+      runner="run_r7_distributed_remote.sh"; jar="${DIST_DIR:?DIST_DIR=carpeta del distribuido requerida para el modo $mode}"
+      arg="${mode#dist}";;
+    esac
     ps -eo user,pcpu,pmem,etime,comm --sort=-pcpu | head -6 > "$S/${n}_${mode}.procesos_antes.txt" || true
     ( while true; do echo "$(date +%T) $(cut -d' ' -f1-3 /proc/loadavg)"; sleep 30; done ) > "$S/${n}_${mode}.carga.txt" &
     mon=$!
-    bash "$HERE/run_r7_remote.sh" "$jar" "$cfg" 4g $arg > "$S/${n}_${mode}.out" 2>&1 || true
+    if [ "$runner" = "run_r7_remote.sh" ]; then
+      bash "$HERE/run_r7_remote.sh" "$jar" "$cfg" 4g $arg > "$S/${n}_${mode}.out" 2>&1 || true
+    else
+      bash "$HERE/$runner" "$jar" "$cfg" "$arg" 4g > "$S/${n}_${mode}.out" 2>&1 || true
+    fi
     kill "$mon" 2>/dev/null || true
     rlog=$(sed -n 's/^Log: //p' "$S/${n}_${mode}.out" | tail -1)
     [ -n "$rlog" ] && [ -f "$rlog" ] && [ -d "$dir" ] && mv "$rlog" "$dir/"
