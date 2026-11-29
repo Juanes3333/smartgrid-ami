@@ -1,0 +1,3 @@
+package co.edu.icesi.smartgrid.operational;
+import com.sun.net.httpserver.*;import java.nio.charset.StandardCharsets;
+final class HttpSupport {static void reply(HttpExchange x,int code,String text)throws java.io.IOException{byte[] b=text.getBytes(StandardCharsets.UTF_8);x.sendResponseHeaders(code,b.length);x.getResponseBody().write(b);}static String body(HttpExchange x)throws java.io.IOException{byte[] b=x.getRequestBody().readNBytes(8193);if(b.length>8192)throw new IllegalArgumentException("too large");return new String(b,StandardCharsets.UTF_8);}}
