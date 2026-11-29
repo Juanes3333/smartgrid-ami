@@ -17,6 +17,15 @@
 #   MAX_LOAD    carga de 1 min máxima para empezar una corrida (def. 3)
 #   SLOT_WAIT_S espera máxima por carga dentro de una franja; si se supera,
 #               se salta el resto de la franja (def. 2400 = 40 min)
+#   END_AT      hora HH:MM después de la cual no se empieza ninguna franja
+#   TARGET_OK   detenerse al completar este número de pares limpios (def. 0 = no)
+#   CLEAN_MAX_LOAD un par es limpio si la carga de 1 min registrada durante sus
+#               corridas nunca llega a este valor (def. 4). Criterio técnico
+#               provisional: la propia corrida aporta una carga de ~1-2.
+#   FORCE_AT    hora HH:MM desde la cual, si aún hay menos de REQUIRED pares
+#               limpios, las corridas empiezan sin esperar a que baje la carga
+#               (siguen con nice/ionice y quedan marcadas si salen contaminadas)
+#   REQUIRED    pares limpios mínimos que exige QAW-06 (def. 3)
 #   SERIE_DIR   carpeta de la serie (def. qaw06)
 # Cada corrida escribe en <SERIE_DIR>/<n>_<modo>/, deja su log junto a ella y
 # registra la carga cada 30 s mientras corre (<n>_<modo>.carga.txt).
@@ -26,6 +35,7 @@ JAR="$1"; BASE_CFG="$2"
 SLOTS="${SLOTS:-now}"; PAIR="${PAIR:-seq month}"
 MAX_LOAD="${MAX_LOAD:-3}"; SLOT_WAIT_S="${SLOT_WAIT_S:-2400}"
 S="${SERIE_DIR:-qaw06}"
+END_AT="${END_AT:-}"; TARGET_OK="${TARGET_OK:-0}"; CLEAN_MAX_LOAD="${CLEAN_MAX_LOAD:-4}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$S"; S_ABS="$(cd "$S" && pwd)"
 
@@ -45,20 +55,37 @@ wait_until() {
   sleep $((t - now))
 }
 
-n=0; slot=0
+# Carga máxima registrada durante una corrida (vacío si no hay registro).
+max_load() { if [ -f "$1" ]; then awk '{if (m == "" || $2 + 0 > m + 0) m = $2} END{print m}' "$1"; fi; }
+
+# Próxima ocurrencia de HH:MM como epoch (vacío si no se dio la hora).
+next_ts() {
+  [ -z "$1" ] && return 0
+  local t; t=$(date -d "$1" +%s)
+  [ "$t" -le "$(date +%s)" ] && t=$(date -d "tomorrow $1" +%s)
+  echo "$t"
+}
+end_ts=$(next_ts "$END_AT"); force_ts=$(next_ts "${FORCE_AT:-}"); REQUIRED="${REQUIRED:-3}"
+
+n=0; slot=0; pairs=0; ok=0
 for at in $SLOTS; do
   slot=$((slot + 1))
+  if [ "$TARGET_OK" -gt 0 ] && [ "$ok" -ge "$TARGET_OK" ]; then log "ya hay $ok pares limpios (meta $TARGET_OK); no se corren más"; break; fi
   modes="$PAIR"
-  [ $((slot % 2)) -eq 0 ] && modes=$(echo "$PAIR" | awk '{for (i = NF; i > 0; i--) printf "%s%s", $i, (i > 1 ? " " : "")}')
+  [ $((pairs % 2)) -eq 1 ] && modes=$(echo "$PAIR" | awk '{for (i = NF; i > 0; i--) printf "%s%s", $i, (i > 1 ? " " : "")}')
   wait_until "$at"
+  if [ -n "$end_ts" ] && [ "$(date +%s)" -ge "$end_ts" ]; then log "son más de las $END_AT; no se empiezan más franjas"; break; fi
   log "franja $slot ($at): $modes"
-  slot_start=$(date +%s); skip=0
+  slot_start=$(date +%s); skip=0; slot_dirs=""; force=0
+  if [ -n "$force_ts" ] && [ "$slot_start" -ge "$force_ts" ] && [ "$ok" -lt "$REQUIRED" ]; then
+    force=1; log "franja $slot: solo hay $ok de $REQUIRED pares limpios; se corre sin esperar a que baje la carga"
+  fi
   for mode in $modes; do
     n=$((n + 1))
     dir="$S/${n}_${mode}"
     if [ "$skip" -eq 1 ]; then log "corrida $n ($mode) omitida: franja $slot saltada"; continue; fi
     if [ -f "$dir/run_metadata.properties" ]; then log "$dir ya existe, se omite"; continue; fi
-    while awk -v l="$(load1)" -v m="$MAX_LOAD" 'BEGIN{exit !(l >= m)}'; do
+    while [ "$force" -eq 0 ] && awk -v l="$(load1)" -v m="$MAX_LOAD" 'BEGIN{exit !(l >= m)}'; do
       if [ $(( $(date +%s) - slot_start )) -ge "$SLOT_WAIT_S" ]; then
         log "carga $(load1) >= $MAX_LOAD durante más de ${SLOT_WAIT_S}s; se salta la franja $slot"
         skip=1; break
@@ -78,7 +105,19 @@ for at in $SLOTS; do
     kill "$mon" 2>/dev/null || true
     rlog=$(sed -n 's/^Log: //p' "$S/${n}_${mode}.out" | tail -1)
     [ -n "$rlog" ] && [ -f "$rlog" ] && [ -d "$dir" ] && mv "$rlog" "$dir/"
-    log "corrida $n terminada"
+    slot_dirs="$slot_dirs $dir"
+    log "corrida $n terminada (carga máx. durante: $(max_load "$S/${n}_${mode}.carga.txt"))"
   done
+  # Par completo y limpio: todas sus corridas terminaron y la carga nunca llegó a CLEAN_MAX_LOAD.
+  if [ "$skip" -eq 0 ] && [ -n "$slot_dirs" ]; then
+    pairs=$((pairs + 1)); clean=1
+    for d in $slot_dirs; do
+      m=$(max_load "$d.carga.txt")
+      [ -f "$d/run_metadata.properties" ] || clean=0
+      [ -n "$m" ] && awk -v l="$m" -v c="$CLEAN_MAX_LOAD" 'BEGIN{exit !(l >= c)}' && clean=0
+    done
+    [ "$clean" -eq 1 ] && ok=$((ok + 1))
+    log "franja $slot: par $( [ "$clean" -eq 1 ] && echo limpio || echo CONTAMINADO ); pares limpios = $ok"
+  fi
 done
 log "serie completa"
