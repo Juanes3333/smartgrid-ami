@@ -3,15 +3,15 @@
 # Resume la serie QAW-06 producida por run_qaw06_series.sh (en 205m05).
 # Por corrida: tiempo total, CPU del proceso, heap pico, RSS máximo, carga
 # antes de empezar, carga máxima registrada mientras corría (<corrida>.carga.txt),
-# si fue "limpia" (esa carga nunca llegó a CLEAN_MAX_LOAD, def. 4: criterio
-# técnico provisional) y si sus 4 CSV de resultados son idénticos (cmp) a los de
+# si fue "limpia" (esa carga nunca llegó a CLEAN_MAX_LOAD, def. 6: criterio
+# técnico provisional; la corrida sola llega a ~3-4) y si sus 4 CSV de resultados son idénticos (cmp) a los de
 # la corrida de control. Al final, mediana, mínimo y máximo por modo, calculados
 # SOLO con las corridas limpias (las contaminadas quedan listadas aparte).
 #
 # Uso: bash summarize_qaw06.sh [carpeta_serie] [carpeta_control]
 # =============================================================================
 set -euo pipefail
-SERIE="${1:-qaw06}"; CTRL="${2:-}"; CLEAN_MAX_LOAD="${CLEAN_MAX_LOAD:-4}"
+SERIE="${1:-qaw06}"; CTRL="${2:-}"; CLEAN_MAX_LOAD="${CLEAN_MAX_LOAD:-6}"
 # Control por defecto: la primera corrida secuencial terminada (las franjas
 # saltadas dejan huecos en la numeración, así que puede no existir 1_seq).
 if [ -z "$CTRL" ]; then

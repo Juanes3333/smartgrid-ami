@@ -15,13 +15,14 @@
 #   SLOTS       horas HH:MM de inicio de cada franja (def.: una franja inmediata)
 #   PAIR        modos de cada franja (def. "seq month"; se invierte en franjas pares)
 #   MAX_LOAD    carga de 1 min máxima para empezar una corrida (def. 3)
-#   SLOT_WAIT_S espera máxima por carga dentro de una franja; si se supera,
+#   SLOT_WAIT_S espera máxima por carga antes de cada corrida; si se supera,
 #               se salta el resto de la franja (def. 2400 = 40 min)
 #   END_AT      hora HH:MM después de la cual no se empieza ninguna franja
 #   TARGET_OK   detenerse al completar este número de pares limpios (def. 0 = no)
 #   CLEAN_MAX_LOAD un par es limpio si la carga de 1 min registrada durante sus
-#               corridas nunca llega a este valor (def. 4). Criterio técnico
-#               provisional: la propia corrida aporta una carga de ~1-2.
+#               corridas nunca llega a este valor (def. 6). Criterio técnico
+#               provisional: la propia corrida, sola en el servidor, llega a ~3-4
+#               (medido en 205m05 el 2026-11-29); 6 deja ~2 núcleos de margen.
 #   FORCE_AT    hora HH:MM desde la cual, si aún hay menos de REQUIRED pares
 #               limpios, las corridas empiezan sin esperar a que baje la carga
 #               (siguen con nice/ionice y quedan marcadas si salen contaminadas)
@@ -35,7 +36,7 @@ JAR="$1"; BASE_CFG="$2"
 SLOTS="${SLOTS:-now}"; PAIR="${PAIR:-seq month}"
 MAX_LOAD="${MAX_LOAD:-3}"; SLOT_WAIT_S="${SLOT_WAIT_S:-2400}"
 S="${SERIE_DIR:-qaw06}"
-END_AT="${END_AT:-}"; TARGET_OK="${TARGET_OK:-0}"; CLEAN_MAX_LOAD="${CLEAN_MAX_LOAD:-4}"
+END_AT="${END_AT:-}"; TARGET_OK="${TARGET_OK:-0}"; CLEAN_MAX_LOAD="${CLEAN_MAX_LOAD:-6}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$S"; S_ABS="$(cd "$S" && pwd)"
 
@@ -67,7 +68,9 @@ next_ts() {
 }
 end_ts=$(next_ts "$END_AT"); force_ts=$(next_ts "${FORCE_AT:-}"); REQUIRED="${REQUIRED:-3}"
 
-n=0; slot=0; pairs=0; ok=0
+# La numeración sigue desde la última corrida existente (permite relanzar).
+n=$(ls -d "$S"/[0-9]*_* 2>/dev/null | sed 's|.*/||; s|_.*||' | sort -n | tail -1 || true); n=${n:-0}
+slot=0; pairs=0; ok=0
 for at in $SLOTS; do
   slot=$((slot + 1))
   if [ "$TARGET_OK" -gt 0 ] && [ "$ok" -ge "$TARGET_OK" ]; then log "ya hay $ok pares limpios (meta $TARGET_OK); no se corren más"; break; fi
@@ -85,8 +88,9 @@ for at in $SLOTS; do
     dir="$S/${n}_${mode}"
     if [ "$skip" -eq 1 ]; then log "corrida $n ($mode) omitida: franja $slot saltada"; continue; fi
     if [ -f "$dir/run_metadata.properties" ]; then log "$dir ya existe, se omite"; continue; fi
+    wait_start=$(date +%s)
     while [ "$force" -eq 0 ] && awk -v l="$(load1)" -v m="$MAX_LOAD" 'BEGIN{exit !(l >= m)}'; do
-      if [ $(( $(date +%s) - slot_start )) -ge "$SLOT_WAIT_S" ]; then
+      if [ $(( $(date +%s) - wait_start )) -ge "$SLOT_WAIT_S" ]; then
         log "carga $(load1) >= $MAX_LOAD durante más de ${SLOT_WAIT_S}s; se salta la franja $slot"
         skip=1; break
       fi
