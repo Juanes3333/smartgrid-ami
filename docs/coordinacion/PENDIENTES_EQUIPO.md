@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 1.1 | ~~CSV directo vs. PostgreSQL (B9)~~ **Acordado (Persona 1 y Alejo, 2026-11-28):** CSV directo; workers y dataset del prototipo en 205m05; PostgreSQL queda como arquitectura objetivo. **Falta:** reflejarlo en el Deployment y su justificación | `docs/arquitectura/deployment/` | Persona 2 (despliegue de los workers) |
 | 1.2 | Registrar **DP-06 = partición por mes** en `DECISIONES_ARQUITECTONICAS.md` (en curso, Persona 1) | `docs/arquitectura/deployment/` | Informe |
-| 1.3 | ~~Diagrama del monolito~~ → pasa a **Persona 2** (ver abajo) | — | — |
+| 1.3 | Diagrama de Deployment del monolito: **opcional** (el enunciado no lo pide aparte). Es de Persona 1; Persona 2 aporta cómo corre R7 dentro del monolito cuando exista `src/monolito-base/` | `docs/arquitectura/` | — |
 | 1.4 | Subir el **`.vpp` definitivo** y las versiones finales del Deployment distribuido y del CUC | `docs/arquitectura/` | Entrega |
 | 1.5 | ~~Revisar lo publicado~~ **Hecho (2026-11-28):** se quitó todo el análisis del trabajo de otro equipo. Persona 1 reemplaza los archivos al subir sus versiones finales | `docs/arquitectura/` | — |
 | 1.6 | Con el equipo: alertas de críticos de R7 (P8) y si `src/analitica-r7/` queda como módulo compartido (P9) | `docs/arquitectura/` | Persona 2 |
@@ -43,7 +43,7 @@
 
 | Cuando llegue | Haré |
 |---|---|
-| 3.1 | Integrar R7 en el monolito y medir 3 corridas, como pide QAW-06; hacer el **diagrama de Deployment del monolito** (`docs/arquitectura/monolito/`) con sus componentes reales |
+| 3.1 | Integrar R7 en el monolito y medir 3 corridas, como pide QAW-06; pasarle a Persona 1 cómo queda R7 dentro del monolito, por si hace su diagrama (opcional) |
 | 3.3 y 3.4 | Adaptador RabbitMQ para `EnergyAnalysisWorker` y `ResultAggregator` |
 | 3.5 | Desplegar los workers y medir el distribuido con 3 corridas |
 | E.1 y E.2 | Configurar el umbral y regenerar los resúmenes, sin cambiar código |
