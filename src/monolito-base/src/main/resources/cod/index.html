@@ -90,7 +90,7 @@
 
   <main id="monitor">
     <section class="panel">
-      <h2>Circuitos de mi zona</h2>
+      <h2 id="circuitsTitle">Circuitos de mi zona</h2>
       <div id="circuits"></div>
     </section>
     <section><div id="map"></div></section>
@@ -161,6 +161,7 @@ async function start() {
   $("login").classList.add("hidden"); $("app").classList.remove("hidden");
   $("who").textContent = me.username + " · " + (me.role === "ADMIN" ? "Administrador" : "Operador");
   $("adminTab").classList.toggle("hidden", me.role !== "ADMIN");
+  $("circuitsTitle").textContent = me.role === "ADMIN" ? "Todos los circuitos" : "Circuitos de mi zona";
   if (!map) {
     map = L.map("map", { preferCanvas: true }).setView([3.43, -76.52], 12);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(map);
