@@ -25,6 +25,8 @@ mvn package
 Variables: `AMI_DB_URL`, `AMI_DB_USER`, `AMI_DB_PASSWORD` (obligatoria en modo JDBC) y `AMI_HTTP_PORT` (8080 por defecto). Las credenciales no se suben al repositorio.
 
 - **Análisis histórico (R7):** `MonolithMain r7 <config.properties>`. Cómo configurarlo: [`docs/r7/INTEGRACION_R7.md`](../../docs/r7/INTEGRACION_R7.md).
-- **Pendiente (Persona 2):** escribir los CSV de salida y las métricas desde `r7`, y medir 3 corridas en 205m05.
+- **Salida de `r7`:** los mismos archivos que la CLI de R7 (los 4 CSV, `data_quality.txt` y `run_metadata.properties` con tiempos, CPU y heap) en el `output.dir` de la configuración. `run.entryPoint` indica que corrió dentro del monolito.
+- **En 205m05:** `bash scripts/r7/run_r7_remote.sh monolito-base.jar:analitica-r7.jar r7.properties 4g --monolith`.
+- **Pendiente (Persona 2):** medir 3 corridas en 205m05.
 - **Línea base medida del análisis anual, secuencial y fuera del monolito:** mediana de 480,4 s en 205m05. Ver [`resultados/r7/qaw06_madrugada/`](../../resultados/r7/qaw06_madrugada).
 - El modo `memory` no sirve como evidencia de persistencia ni de QAW.

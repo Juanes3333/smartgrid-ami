@@ -14,6 +14,8 @@
 # Variables opcionales:
 #   SLOTS       horas HH:MM de inicio de cada franja (def.: una franja inmediata)
 #   PAIR        modos de cada franja (def. "seq month"; se invierte en franjas pares)
+#               "mono" = análisis R7 dentro del monolito (MonolithMain r7); requiere
+#               MONO_CP=monolito-base.jar:analitica-r7.jar
 #   MAX_LOAD    carga de 1 min máxima para empezar una corrida (def. 3)
 #   SLOT_WAIT_S espera máxima por carga antes de cada corrida; si se supera,
 #               se salta el resto de la franja (def. 2400 = 40 min)
@@ -101,11 +103,13 @@ for at in $SLOTS; do
     cfg="$S/${n}_${mode}.properties"
     # Ruta absoluta: el CLI resuelve las rutas relativas desde la carpeta del .properties.
     sed "s|^output.dir=.*|output.dir=$S_ABS/${n}_${mode}|" "$BASE_CFG" > "$cfg"
-    arg=""; [ "$mode" = "month" ] && arg="--partition=month"
+    arg=""; jar="$JAR"
+    [ "$mode" = "month" ] && arg="--partition=month"
+    [ "$mode" = "mono" ] && { arg="--monolith"; jar="${MONO_CP:?MONO_CP=monolito.jar:analitica-r7.jar requerido para el modo mono}"; }
     ps -eo user,pcpu,pmem,etime,comm --sort=-pcpu | head -6 > "$S/${n}_${mode}.procesos_antes.txt" || true
     ( while true; do echo "$(date +%T) $(cut -d' ' -f1-3 /proc/loadavg)"; sleep 30; done ) > "$S/${n}_${mode}.carga.txt" &
     mon=$!
-    bash "$HERE/run_r7_remote.sh" "$JAR" "$cfg" 4g $arg > "$S/${n}_${mode}.out" 2>&1 || true
+    bash "$HERE/run_r7_remote.sh" "$jar" "$cfg" 4g $arg > "$S/${n}_${mode}.out" 2>&1 || true
     kill "$mon" 2>/dev/null || true
     rlog=$(sed -n 's/^Log: //p' "$S/${n}_${mode}.out" | tail -1)
     [ -n "$rlog" ] && [ -f "$rlog" ] && [ -d "$dir" ] && mv "$rlog" "$dir/"

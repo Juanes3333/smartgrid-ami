@@ -33,7 +33,16 @@ public final class R7AnalysisRunner {
             System.err.println("Uso: java -jar analitica-r7.jar <config.properties> [--partition=month]");
             System.exit(2);
         }
-        AnalysisConfig cfg = AnalysisConfig.load(Path.of(args[0]));
+        run(Path.of(args[0]), byMonth, "analitica-r7 (R7AnalysisRunner)");
+    }
+
+    /**
+     * Ejecuta el análisis y escribe en output.dir los CSV, data_quality.txt y run_metadata.properties.
+     * Lo usan esta CLI y el monolito ({@code MonolithMain r7 <config>}); {@code entryPoint} queda en los metadatos.
+     */
+    public static EnergyLossAnalysisService.Result run(Path config, boolean byMonth, String entryPoint)
+            throws IOException {
+        AnalysisConfig cfg = AnalysisConfig.load(config);
         Files.createDirectories(cfg.outputDir());
 
         Instant start = Instant.now();
@@ -63,13 +72,14 @@ public final class R7AnalysisRunner {
 
         Map<String, String> meta = new TreeMap<>();
         meta.put("run.start", start.toString());
+        meta.put("run.entryPoint", entryPoint);
         meta.put("run.mode", byMonth ? "partition=month (tareas en secuencia, un proceso)" : "sequential");
         taskMillis.forEach((id, ms) -> meta.put("task." + id + ".ms", String.valueOf(ms)));
         meta.put("run.host", InetAddress.getLocalHost().getHostName());
         meta.put("run.java.version", System.getProperty("java.version"));
         meta.put("run.jvm.maxHeapBytes", String.valueOf(Runtime.getRuntime().maxMemory()));
         meta.put("run.availableProcessors", String.valueOf(Runtime.getRuntime().availableProcessors()));
-        meta.put("run.config", Path.of(args[0]).toAbsolutePath().toString());
+        meta.put("run.config", config.toAbsolutePath().toString());
         meta.put("time.processingMs", String.valueOf((tProcessed - t0) / 1_000_000));
         meta.put("time.totalMs", String.valueOf((t1 - t0) / 1_000_000));
         long cpu1 = processCpuNanos();
@@ -104,6 +114,7 @@ public final class R7AnalysisRunner {
         System.out.printf("[R7] Tiempo procesamiento: %.2f s | total: %.2f s | heap pico: %.1f MB%n",
                 (tProcessed - t0) / 1e9, (t1 - t0) / 1e9, peakHeap() / 1048576.0);
         System.out.println("[R7] Resultados en " + cfg.outputDir().toAbsolutePath());
+        return r;
     }
 
     private static void writeQuality(Path file, EnergyLossAnalysisService.Result r) throws IOException {
