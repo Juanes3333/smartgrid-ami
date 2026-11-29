@@ -1,59 +1,84 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Serie de corridas QAW-06 del histórico R7 en 205m05 (3 por modo).
-# Espera a que el servidor esté descargado antes de cada corrida, para no
-# afectar a otros usuarios ni contaminar las mediciones, y las ejecuta una
-# tras otra (nunca en paralelo) con run_r7_remote.sh (nice/ionice).
+# Serie de corridas QAW-06 del histórico R7 en 205m05, repartida en franjas
+# horarias (p. ej. de madrugada). En cada franja corre un par: secuencial y
+# partida por mes, alternando el orden entre franjas. Las corridas van siempre
+# una tras otra (nunca en paralelo) con run_r7_remote.sh (nice/ionice), y solo
+# empiezan si el servidor está descargado, para no afectar a otros usuarios ni
+# contaminar las mediciones.
 #
 # Uso (en 205m05, en la carpeta de trabajo, NO dentro del dataset):
-#   nohup bash run_qaw06_series.sh analitica-r7.jar r7-205m05.properties \
-#         "seq seq seq month month" > qaw06/serie.out 2>&1 &
-# Variables opcionales: MAX_LOAD (carga 1 min máxima para empezar, def. 3),
-#                       MAX_WAIT_S (espera máxima por corrida, def. 21600),
-#                       START_AT (hora HH:MM a la que empieza, p. ej. 03:00),
-#                       SERIE_DIR (carpeta de la serie, def. qaw06).
+#   SLOTS="01:00 02:00 03:00 04:00" SERIE_DIR=qaw06_madrugada \
+#   setsid nohup bash run_qaw06_series.sh analitica-r7.jar r7-205m05.properties \
+#         > qaw06_madrugada/serie.out 2>&1 < /dev/null &
+# Variables opcionales:
+#   SLOTS       horas HH:MM de inicio de cada franja (def.: una franja inmediata)
+#   PAIR        modos de cada franja (def. "seq month"; se invierte en franjas pares)
+#   MAX_LOAD    carga de 1 min máxima para empezar una corrida (def. 3)
+#   SLOT_WAIT_S espera máxima por carga dentro de una franja; si se supera,
+#               se salta el resto de la franja (def. 2400 = 40 min)
+#   SERIE_DIR   carpeta de la serie (def. qaw06)
 # Cada corrida escribe en <SERIE_DIR>/<n>_<modo>/, deja su log junto a ella y
 # registra la carga cada 30 s mientras corre (<n>_<modo>.carga.txt).
 # =============================================================================
 set -euo pipefail
-JAR="$1"; BASE_CFG="$2"; MODES="${3:-seq seq seq month month}"
-MAX_LOAD="${MAX_LOAD:-3}"; MAX_WAIT_S="${MAX_WAIT_S:-21600}"
-START_AT="${START_AT:-}"; S="${SERIE_DIR:-qaw06}"
+JAR="$1"; BASE_CFG="$2"
+SLOTS="${SLOTS:-now}"; PAIR="${PAIR:-seq month}"
+MAX_LOAD="${MAX_LOAD:-3}"; SLOT_WAIT_S="${SLOT_WAIT_S:-2400}"
+S="${SERIE_DIR:-qaw06}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-mkdir -p "$S"
-
-if [ -n "$START_AT" ]; then
-  t=$(date -d "$START_AT" +%s); now=$(date +%s)
-  [ "$t" -le "$now" ] && t=$(date -d "tomorrow $START_AT" +%s)
-  echo "[$(date -Is)] esperando hasta $(date -d "@$t" -Is)"
-  sleep $((t - now))
-fi
+mkdir -p "$S"; S_ABS="$(cd "$S" && pwd)"
 
 load1() { cut -d' ' -f1 /proc/loadavg; }
+log() { echo "[$(date -Is)] $*"; }
 
-n=0
-for mode in $MODES; do
-  n=$((n + 1))
-  dir="$S/${n}_${mode}"
-  if [ -f "$dir/run_metadata.properties" ]; then echo "[$(date -Is)] $dir ya existe, se omite"; continue; fi
-  waited=0
-  while awk -v l="$(load1)" -v m="$MAX_LOAD" 'BEGIN{exit !(l >= m)}'; do
-    if [ "$waited" -ge "$MAX_WAIT_S" ]; then
-      echo "[$(date -Is)] carga $(load1) >= $MAX_LOAD durante ${MAX_WAIT_S}s; se detiene la serie"; exit 2
-    fi
-    sleep 60; waited=$((waited + 60))
+# Espera a la hora HH:MM; si ya pasó hoy (por ejemplo porque la franja anterior
+# se alargó) y fue hace menos de 12 h, empieza de inmediato.
+wait_until() {
+  [ "$1" = "now" ] && return 0
+  local t now; t=$(date -d "$1" +%s); now=$(date +%s)
+  if [ "$t" -le "$now" ]; then
+    [ $((now - t)) -lt 43200 ] && return 0
+    t=$(date -d "tomorrow $1" +%s)
+  fi
+  log "esperando hasta $(date -d "@$t" -Is)"
+  sleep $((t - now))
+}
+
+n=0; slot=0
+for at in $SLOTS; do
+  slot=$((slot + 1))
+  modes="$PAIR"
+  [ $((slot % 2)) -eq 0 ] && modes=$(echo "$PAIR" | awk '{for (i = NF; i > 0; i--) printf "%s%s", $i, (i > 1 ? " " : "")}')
+  wait_until "$at"
+  log "franja $slot ($at): $modes"
+  slot_start=$(date +%s); skip=0
+  for mode in $modes; do
+    n=$((n + 1))
+    dir="$S/${n}_${mode}"
+    if [ "$skip" -eq 1 ]; then log "corrida $n ($mode) omitida: franja $slot saltada"; continue; fi
+    if [ -f "$dir/run_metadata.properties" ]; then log "$dir ya existe, se omite"; continue; fi
+    while awk -v l="$(load1)" -v m="$MAX_LOAD" 'BEGIN{exit !(l >= m)}'; do
+      if [ $(( $(date +%s) - slot_start )) -ge "$SLOT_WAIT_S" ]; then
+        log "carga $(load1) >= $MAX_LOAD durante más de ${SLOT_WAIT_S}s; se salta la franja $slot"
+        skip=1; break
+      fi
+      sleep 60
+    done
+    if [ "$skip" -eq 1 ]; then log "corrida $n ($mode) omitida: franja $slot saltada"; continue; fi
+    log "corrida $n ($mode), carga 1 min = $(load1)"
+    cfg="$S/${n}_${mode}.properties"
+    # Ruta absoluta: el CLI resuelve las rutas relativas desde la carpeta del .properties.
+    sed "s|^output.dir=.*|output.dir=$S_ABS/${n}_${mode}|" "$BASE_CFG" > "$cfg"
+    arg=""; [ "$mode" = "month" ] && arg="--partition=month"
+    ps -eo user,pcpu,pmem,etime,comm --sort=-pcpu | head -6 > "$S/${n}_${mode}.procesos_antes.txt" || true
+    ( while true; do echo "$(date +%T) $(cut -d' ' -f1-3 /proc/loadavg)"; sleep 30; done ) > "$S/${n}_${mode}.carga.txt" &
+    mon=$!
+    bash "$HERE/run_r7_remote.sh" "$JAR" "$cfg" 4g $arg > "$S/${n}_${mode}.out" 2>&1 || true
+    kill "$mon" 2>/dev/null || true
+    rlog=$(sed -n 's/^Log: //p' "$S/${n}_${mode}.out" | tail -1)
+    [ -n "$rlog" ] && [ -f "$rlog" ] && [ -d "$dir" ] && mv "$rlog" "$dir/"
+    log "corrida $n terminada"
   done
-  echo "[$(date -Is)] corrida $n ($mode), carga 1 min = $(load1), esperó ${waited}s"
-  cfg="$S/${n}_${mode}.properties"
-  sed "s|^output.dir=.*|output.dir=$dir|" "$BASE_CFG" > "$cfg"
-  arg=""; [ "$mode" = "month" ] && arg="--partition=month"
-  ps -eo user,pcpu,pmem,etime,comm --sort=-pcpu | head -6 > "$S/${n}_${mode}.procesos_antes.txt" || true
-  ( while true; do echo "$(date +%T) $(cut -d' ' -f1-3 /proc/loadavg)"; sleep 30; done ) > "$S/${n}_${mode}.carga.txt" &
-  mon=$!
-  bash "$HERE/run_r7_remote.sh" "$JAR" "$cfg" 4g $arg > "$S/${n}_${mode}.out" 2>&1 || true
-  kill "$mon" 2>/dev/null || true
-  log=$(sed -n 's/^Log: //p' "$S/${n}_${mode}.out" | tail -1)
-  [ -n "$log" ] && [ -f "$log" ] && mv "$log" "$dir/"
-  echo "[$(date -Is)] corrida $n terminada"
 done
-echo "[$(date -Is)] serie completa"
+log "serie completa"
