@@ -27,8 +27,9 @@ docs/
   arquitectura/              Deployment, casos de uso y decisiones arquitectónicas (Persona 1, borrador)
   r7/                        Análisis del dataset, diseño analítico, formato de datos e integración de R7
   coordinacion/              Pendientes del equipo, bloqueos, preguntas y respuestas entre integrantes
+  informe/                   Aportes al informe del equipo (Persona 2: capítulo 5, dataset, histórico y R7)
 resultados/r7/               Resultados reales del análisis anual ejecutado en 205m05
-scripts/r7/                  Inspección del dataset, ejecución en el servidor y comparación con la referencia
+scripts/r7/                  Inspección del dataset, ejecución en el servidor, serie QAW-06 y comparación con la referencia
 ```
 
 ## Estado
@@ -66,7 +67,7 @@ java -Xmx4g -jar target/analitica-r7-0.1.0-SNAPSHOT.jar config/r7-205m05.propert
 java -Xmx4g -jar target/analitica-r7-0.1.0-SNAPSHOT.jar config/r7-205m05.properties --partition=month   # por mes
 ```
 
-En 205m05, con prioridad baja y registro de recursos, usa [`scripts/r7/run_r7_remote.sh`](scripts/r7/run_r7_remote.sh).
+En 205m05, con prioridad baja y registro de recursos, usa [`scripts/r7/run_r7_remote.sh`](scripts/r7/run_r7_remote.sh). Para las 3 corridas de QAW-06: [`scripts/r7/run_qaw06_series.sh`](scripts/r7/run_qaw06_series.sh), que espera a que el servidor esté descargado, y [`scripts/r7/summarize_qaw06.sh`](scripts/r7/summarize_qaw06.sh), que resume la serie.
 
 ## Datos
 

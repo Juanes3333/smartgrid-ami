@@ -1,10 +1,11 @@
 # Diseño analítico R7: balance energético y pérdidas no técnicas (Persona 2)
 
 Código: `src/analitica-r7` (Java 17 y solo el JDK). Estado: **núcleo implementado y probado con
-datos sintéticos**. Ninguna regla se ha validado todavía contra el dataset real.
+datos sintéticos** (38 pruebas) y **validado sobre el año real en 205m05**: coincide con
+`balance_mensual_referencia.csv` en 960/960 filas con diferencia ≤ 0,01 pp (`DATASET_ANALYSIS.md` §6 y §9 aquí).
 
 Convención: **[PDF]** = requisito explícito · **[PROV]** = propuesta técnica provisional ·
-**[PEND]** = supuesto o decisión pendiente.
+**[VERIF]** = verificado en el dataset real · **[PEND]** = supuesto o decisión pendiente.
 
 ## 1. Fórmulas [PDF]
 
@@ -19,18 +20,18 @@ Implementación: `balance/EnergyBalanceCalculator.java`.
 
 | Regla | Detalle | Estado |
 |---|---|---|
-| Semántica acumulada | Consumo del intervalo = `valor_t − valor_{t−1}`. Nunca se suman lecturas acumuladas. | [PROV] El modo `CUMULATIVE` se apoya en el campo R12 `cumulative_kwh`. Falta confirmar el dataset [PEND] |
+| Semántica acumulada | Consumo del intervalo = `valor_t − valor_{t−1}`. Nunca se suman lecturas acumuladas. | [VERIF] `energia_acumulada_kwh` es un contador acumulado monótono (`DATASET_ANALYSIS.md` §4) |
 | Semántica por intervalo | Se suma el valor al mes de su marca de tiempo | [PROV], seleccionable |
 | Primera lectura | Solo fija la base y no aporta energía | [PROV] |
 | Cruce de mes | La energía del intervalo se reparte proporcionalmente al tiempo en cada mes (interpolación lineal del contador). Una lectura justo en `00:00` del día 1 cierra el mes anterior. | [PROV] |
 | Huecos | En modo acumulado la energía se conserva, porque la diferencia cubre todo el hueco y se prorratea. Si `maxGap` está configurado, se reporta `LONG_GAP`. | [PROV] |
-| Contador que disminuye | Por defecto `SKIP_INTERVAL`: se descarta el intervalo, se reporta y la lectura nueva pasa a ser la base. Alternativa: `ASSUME_RESET_FROM_ZERO`. No se modela rollover a un máximo porque se desconoce. | [PEND] |
+| Contador que disminuye | Por defecto `SKIP_INTERVAL`: se descarta el intervalo, se reporta y la lectura nueva pasa a ser la base. Alternativa: `ASSUME_RESET_FROM_ZERO`. No se modela rollover a un máximo porque se desconoce. | [PROV] En el año real no ocurre ninguno (`COUNTER_DECREASE=0`) |
 | Duplicado exacto (mismo ts y valor) | Se ignora y se cuenta | [PROV] |
 | Duplicado en conflicto (mismo ts, distinto valor) | Se conserva el primero y se cuenta | [PROV] |
-| Desorden temporal | Se descarta y se cuenta (`OUT_OF_ORDER`). El streaming supone orden por dispositivo. | [PEND] verificar el orden real |
-| Nulos, NaN, negativos, filas mal formadas | Se descartan y se cuentan | [PROV] |
-| Unidades | Todo se convierte a kWh al leer (`readings.energy.unit`) | [PEND] unidad real |
-| Mes | Se define en `time.zone` | [PEND] ¿UTC o America/Bogota? |
+| Desorden temporal | Se descarta y se cuenta (`OUT_OF_ORDER`). El streaming supone orden por dispositivo. | [VERIF] El archivo está ordenado mes → dispositivo → tiempo (`OUT_OF_ORDER=0`) |
+| Nulos, NaN, negativos, filas mal formadas | Se descartan y se cuentan | [PROV] En el año real no hay ninguno |
+| Unidades | Todo se convierte a kWh al leer (`readings.energy.unit`) | [VERIF] kWh |
+| Mes | Se define en `time.zone` | [VERIF] Los timestamps no traen zona y se leen tal cual (`time.zone=UTC`, sin conversión) |
 
 ## 3. Balance (`balance/EnergyBalanceCalculator.java`)
 
