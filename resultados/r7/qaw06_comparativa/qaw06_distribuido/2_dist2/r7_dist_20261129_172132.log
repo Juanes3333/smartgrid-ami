@@ -1,0 +1,227 @@
+fecha=2026-11-29T17:21:32-05:00 host=205m05 usuario=swarch
+jar=energy-analysis-service.jar sha256=5e2fea0ecd6bb962f215b35c5685f6acf7314377c9524e2f7d3083eeb6cbe84d
+jar=energy-analysis-worker.jar sha256=27bc57e398ac9e7227915c791ae14e30aee7e686eea5f546a3075ca95e327982
+workers=2 cpus_por_worker=1.00 mem_por_worker=2048m (presupuesto total 2 CPU, 4096 MB)
+imagen=eclipse-temurin:17-jre sha256:541b08fc7f494edf14e436ff6bfb55767e4a115c87bfc547b8c5de957b58737f
+config=/home/swarch/persona2_r7/qaw06_distribuido/2_dist2.properties
+----- config -----
+# Configuración REAL del análisis R7 para el dataset en 205m05 (verificada 2026-11-25 por inspección).
+# Ver docs/DATASET_ANALYSIS.md. Ejecutar desde ~/persona2_r7 en 205m05.
+
+readings.paths=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/telemetria_ami_piloto.csv
+readings.delimiter=,
+readings.header=true
+readings.column.device=meter_id
+readings.column.timestamp=timestamp
+readings.column.energy=energia_acumulada_kwh
+readings.energy.unit=KWH
+readings.energy.semantics=CUMULATIVE
+readings.counter.decrease=SKIP_INTERVAL
+# "2025-01-01 00:00:00" sin zona: se interpreta literalmente (UTC = sin conversión).
+readings.timestamp.format=ISO
+time.zone=UTC
+# Muestreo nominal 30 s; se reportan huecos > 5 min.
+readings.maxGap=PT5M
+readings.maxRows=0
+
+topology.relations=smart,macro,trafo
+topology.smart.file=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/medidores.csv
+topology.smart.kind=METER_TO_TRANSFORMER
+topology.smart.column.child=meter_id
+topology.smart.column.parent=transformer_id
+topology.macro.file=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/transformadores.csv
+topology.macro.kind=MACRO_TO_TRANSFORMER
+topology.macro.column.child=macromedidor_id
+topology.macro.column.parent=transformer_id
+topology.trafo.file=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/transformadores.csv
+topology.trafo.kind=TRANSFORMER_TO_CIRCUIT
+topology.trafo.column.child=transformer_id
+topology.trafo.column.parent=circuit_id
+
+analysis.months=
+# PENDIENTE decisión del equipo/profesor: vacío = solo ranking.
+criticality.thresholdPct=
+criticality.minConsecutiveMonths=1
+
+output.dir=/home/swarch/persona2_r7/qaw06_distribuido/2_dist2
+progress.everyRows=50000000
+------------------
+carga antes:  17:21:32 up 2 days,  9:12, 16 users,  load average: 2.71, 2.16, 3.54
+ Container ami-r7-rabbitmq Running 
+ Container ami-r7-historical-db Running 
+ Container ami-r7-energy-analysis-worker-2 Creating 
+ Container ami-r7-energy-analysis-service-1 Creating 
+ Container ami-r7-energy-analysis-worker-1 Creating 
+ Container ami-r7-energy-analysis-worker-2 Created 
+ Container ami-r7-energy-analysis-worker-1 Created 
+ Container ami-r7-energy-analysis-service-1 Created 
+ Container ami-r7-rabbitmq Waiting 
+ Container ami-r7-historical-db Waiting 
+ Container ami-r7-historical-db Healthy 
+ Container ami-r7-rabbitmq Healthy 
+ Container ami-r7-energy-analysis-service-1 Starting 
+ Container ami-r7-energy-analysis-worker-1 Starting 
+ Container ami-r7-energy-analysis-service-1 Started 
+ Container ami-r7-energy-analysis-worker-1 Started 
+ Container ami-r7-energy-analysis-worker-2 Starting 
+ Container ami-r7-energy-analysis-worker-2 Started 
+solicitud: {"analysisId":"b51989a1-b971-4a9a-868e-75c346864557","status":"QUEUED"}
+estado final: {"analysisId":"b51989a1-b971-4a9a-868e-75c346864557","status":"COMPLETED","completedTasks":12,"totalTasks":12}
+críticos (transformadores): {"analysisId":"b51989a1-b971-4a9a-868e-75c346864557","level":"TRANSFORMER","criticalityThresholdConfigured":false,"ranking":[]}
+----- logs de servicio y workers -----
+energy-analysis-worker-2  | SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+energy-analysis-worker-2  | SLF4J: Defaulting to no-operation (NOP) logger implementation
+energy-analysis-worker-2  | SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+energy-analysis-worker-2  | [worker-113f68ed9019] esperando tareas en AnalyticsTaskQueue (rabbitmq:5672/)
+energy-analysis-worker-2   | [worker-113f68ed9019] tarea 2025-02@telemetria_ami_piloto.csv: 58,060,800 filas en 61.4 s (125648 bytes de resultado)
+energy-analysis-worker-2   | [worker-113f68ed9019] tarea 2025-03@telemetria_ami_piloto.csv: 64,281,600 filas en 73.2 s (126465 bytes de resultado)
+energy-analysis-worker-2   | [worker-113f68ed9019] tarea 2025-05@telemetria_ami_piloto.csv: 64,281,600 filas en 80.7 s (127232 bytes de resultado)
+energy-analysis-worker-2   | [worker-113f68ed9019] tarea 2025-07@telemetria_ami_piloto.csv: 64,281,600 filas en 83.1 s (127539 bytes de resultado)
+energy-analysis-worker-2   | [worker-113f68ed9019] tarea 2025-10@telemetria_ami_piloto.csv: 64,281,600 filas en 48.9 s (128132 bytes de resultado)
+energy-analysis-worker-2   | [worker-113f68ed9019] tarea 2025-11@telemetria_ami_piloto.csv: 62,208,000 filas en 39.9 s (128043 bytes de resultado)
+energy-analysis-worker-2   | [worker-113f68ed9019] fin: CPU del proceso 238060 ms, heap pico 26.4 MB
+energy-analysis-service-1  | SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+energy-analysis-service-1  | SLF4J: Defaulting to no-operation (NOP) logger implementation
+energy-analysis-service-1  | SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+energy-analysis-service-1  | [R7-api] energy-analysis-service en 0.0.0.0:8080 (broker rabbitmq:5672/, repositorio PostgreSQL)
+energy-analysis-service-1  | [R7-dist] análisis b51989a1-b971-4a9a-868e-75c346864557: 12 tareas (rabbitmq:5672/)
+energy-analysis-service-1  | [R7-dist] colas vaciadas: 0 tareas y 0 resultados viejos
+energy-analysis-service-1  | [R7-dist] 12 tareas publicadas a los 0.8 s
+energy-analysis-service-1  | [R7-dist] ACCEPTED b51989a1-b971-4a9a-868e-75c346864557/2025-02@telemetria_ami_piloto.csv a los 62.6 s; faltan 11
+energy-analysis-service-1  | [R7-dist] ACCEPTED b51989a1-b971-4a9a-868e-75c346864557/2025-01@telemetria_ami_piloto.csv a los 68.4 s; faltan 10
+energy-analysis-service-1  | [R7-dist] ACCEPTED b51989a1-b971-4a9a-868e-75c346864557/2025-03@telemetria_ami_piloto.csv a los 136.2 s; faltan 9
+energy-analysis-service-1  | [R7-dist] ACCEPTED b51989a1-b971-4a9a-868e-75c346864557/2025-04@telemetria_ami_piloto.csv a los 141.0 s; faltan 8
+energy-analysis-service-1  | [R7-dist] ACCEPTED b51989a1-b971-4a9a-868e-75c346864557/2025-05@telemetria_ami_piloto.csv a los 217.7 s; faltan 7
+energy-analysis-worker-1   | SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+energy-analysis-worker-1   | SLF4J: Defaulting to no-operation (NOP) logger implementation
+energy-analysis-worker-1   | SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+energy-analysis-worker-1   | [worker-cf12edd84914] esperando tareas en AnalyticsTaskQueue (rabbitmq:5672/)
+energy-analysis-worker-1   | [worker-cf12edd84914] tarea 2025-01@telemetria_ami_piloto.csv: 64,281,600 filas en 67.8 s (125370 bytes de resultado)
+energy-analysis-worker-1   | [worker-cf12edd84914] tarea 2025-04@telemetria_ami_piloto.csv: 62,208,000 filas en 71.9 s (126867 bytes de resultado)
+energy-analysis-service-1  | [R7-dist] ACCEPTED b51989a1-b971-4a9a-868e-75c346864557/2025-06@telemetria_ami_piloto.csv a los 218.6 s; faltan 6
+energy-analysis-service-1  | [R7-dist] ACCEPTED b51989a1-b971-4a9a-868e-75c346864557/2025-08@telemetria_ami_piloto.csv a los 292.3 s; faltan 5
+energy-analysis-service-1  | [R7-dist] ACCEPTED b51989a1-b971-4a9a-868e-75c346864557/2025-07@telemetria_ami_piloto.csv a los 301.2 s; faltan 4
+energy-analysis-service-1  | [R7-dist] ACCEPTED b51989a1-b971-4a9a-868e-75c346864557/2025-10@telemetria_ami_piloto.csv a los 351.4 s; faltan 3
+energy-analysis-service-1  | [R7-dist] ACCEPTED b51989a1-b971-4a9a-868e-75c346864557/2025-09@telemetria_ami_piloto.csv a los 379.9 s; faltan 2
+energy-analysis-service-1  | [R7-dist] ACCEPTED b51989a1-b971-4a9a-868e-75c346864557/2025-11@telemetria_ami_piloto.csv a los 393.0 s; faltan 1
+energy-analysis-service-1  | [R7-dist] ACCEPTED b51989a1-b971-4a9a-868e-75c346864557/2025-12@telemetria_ami_piloto.csv a los 421.6 s; faltan 0
+energy-analysis-service-1  | [R7] Archivos: 12 | filas: 756,864,000 | lecturas aceptadas: 756,864,000 | dispositivos: 720
+energy-analysis-service-1  | [R7] Transformadores: 80 | circuitos: 4 | meses: [2025-01, 2025-02, 2025-03, 2025-04, 2025-05, 2025-06, 2025-07, 2025-08, 2025-09, 2025-10, 2025-11, 2025-12]
+energy-analysis-service-1  | [R7] Tiempo procesamiento: 422.39 s | total: 423.24 s | heap pico: 17.9 MB
+energy-analysis-service-1  | [R7] Resultados en /home/swarch/persona2_r7/qaw06_distribuido/2_dist2
+energy-analysis-service-1  | [R7-dist] resultados recibidos a los 421.9 s; total 424.5 s
+energy-analysis-worker-1   | [worker-cf12edd84914] tarea 2025-06@telemetria_ami_piloto.csv: 62,208,000 filas en 77.1 s (127348 bytes de resultado)
+energy-analysis-worker-1   | [worker-cf12edd84914] tarea 2025-08@telemetria_ami_piloto.csv: 64,281,600 filas en 73.5 s (127812 bytes de resultado)
+energy-analysis-worker-1   | [worker-cf12edd84914] tarea 2025-09@telemetria_ami_piloto.csv: 62,208,000 filas en 86.2 s (127979 bytes de resultado)
+energy-analysis-service-1  | [R7-dist] análisis b51989a1-b971-4a9a-868e-75c346864557 guardado en el repositorio de balances
+energy-analysis-worker-1   | [worker-cf12edd84914] tarea 2025-12@telemetria_ami_piloto.csv: 64,281,600 filas en 40.6 s (128191 bytes de resultado)
+energy-analysis-worker-1   | [worker-cf12edd84914] fin: CPU del proceso 237570 ms, heap pico 26.4 MB
+17:21:51 ami-r7-energy-analysis-service-1 0.05% 54.86MiB / 2GiB
+17:21:51 ami-r7-energy-analysis-worker-1 84.96% 52.39MiB / 2GiB
+17:21:51 ami-r7-energy-analysis-worker-2 85.06% 50.08MiB / 2GiB
+17:22:03 ami-r7-energy-analysis-service-1 0.05% 53.65MiB / 2GiB
+17:22:03 ami-r7-energy-analysis-worker-1 56.89% 53.07MiB / 2GiB
+17:22:03 ami-r7-energy-analysis-worker-2 71.32% 50.94MiB / 2GiB
+17:22:15 ami-r7-energy-analysis-service-1 0.05% 53.95MiB / 2GiB
+17:22:15 ami-r7-energy-analysis-worker-1 65.02% 53.81MiB / 2GiB
+17:22:15 ami-r7-energy-analysis-worker-2 65.14% 51.16MiB / 2GiB
+17:22:27 ami-r7-energy-analysis-service-1 0.09% 54.19MiB / 2GiB
+17:22:27 ami-r7-energy-analysis-worker-1 62.61% 54.11MiB / 2GiB
+17:22:27 ami-r7-energy-analysis-worker-2 50.09% 51.46MiB / 2GiB
+17:22:39 ami-r7-energy-analysis-service-1 0.05% 53.7MiB / 2GiB
+17:22:39 ami-r7-energy-analysis-worker-1 55.25% 53.68MiB / 2GiB
+17:22:39 ami-r7-energy-analysis-worker-2 63.56% 51.53MiB / 2GiB
+17:22:51 ami-r7-energy-analysis-service-1 20.67% 57.73MiB / 2GiB
+17:22:51 ami-r7-energy-analysis-worker-1 51.18% 54.23MiB / 2GiB
+17:22:51 ami-r7-energy-analysis-worker-2 23.69% 52.88MiB / 2GiB
+17:23:03 ami-r7-energy-analysis-service-1 0.04% 59.31MiB / 2GiB
+17:23:03 ami-r7-energy-analysis-worker-1 51.69% 57.41MiB / 2GiB
+17:23:03 ami-r7-energy-analysis-worker-2 53.48% 55.07MiB / 2GiB
+17:23:16 ami-r7-energy-analysis-service-1 0.04% 59.33MiB / 2GiB
+17:23:16 ami-r7-energy-analysis-worker-1 59.57% 62.16MiB / 2GiB
+17:23:16 ami-r7-energy-analysis-worker-2 50.87% 58.75MiB / 2GiB
+17:23:28 ami-r7-energy-analysis-service-1 0.05% 59.36MiB / 2GiB
+17:23:28 ami-r7-energy-analysis-worker-1 47.45% 59.53MiB / 2GiB
+17:23:28 ami-r7-energy-analysis-worker-2 51.27% 57.8MiB / 2GiB
+17:23:40 ami-r7-energy-analysis-service-1 0.17% 59.89MiB / 2GiB
+17:23:40 ami-r7-energy-analysis-worker-1 64.29% 59.09MiB / 2GiB
+17:23:40 ami-r7-energy-analysis-worker-2 55.88% 57.36MiB / 2GiB
+17:23:52 ami-r7-energy-analysis-service-1 0.05% 59.4MiB / 2GiB
+17:23:52 ami-r7-energy-analysis-worker-1 52.99% 59.14MiB / 2GiB
+17:23:52 ami-r7-energy-analysis-worker-2 53.85% 57.9MiB / 2GiB
+17:24:04 ami-r7-energy-analysis-service-1 0.07% 59.41MiB / 2GiB
+17:24:04 ami-r7-energy-analysis-worker-1 53.94% 59.18MiB / 2GiB
+17:24:04 ami-r7-energy-analysis-worker-2 52.44% 57.7MiB / 2GiB
+17:24:16 ami-r7-energy-analysis-service-1 0.05% 60.74MiB / 2GiB
+17:24:16 ami-r7-energy-analysis-worker-1 49.00% 61.08MiB / 2GiB
+17:24:16 ami-r7-energy-analysis-worker-2 38.77% 59.89MiB / 2GiB
+17:24:28 ami-r7-energy-analysis-service-1 0.04% 60.75MiB / 2GiB
+17:24:28 ami-r7-energy-analysis-worker-1 57.20% 61.37MiB / 2GiB
+17:24:28 ami-r7-energy-analysis-worker-2 54.60% 62.8MiB / 2GiB
+17:24:40 ami-r7-energy-analysis-service-1 0.06% 61.01MiB / 2GiB
+17:24:40 ami-r7-energy-analysis-worker-1 50.99% 61.43MiB / 2GiB
+17:24:40 ami-r7-energy-analysis-worker-2 50.98% 62.87MiB / 2GiB
+17:24:53 ami-r7-energy-analysis-service-1 0.04% 60.78MiB / 2GiB
+17:24:53 ami-r7-energy-analysis-worker-1 35.35% 61.47MiB / 2GiB
+17:24:53 ami-r7-energy-analysis-worker-2 47.25% 62.66MiB / 2GiB
+17:25:05 ami-r7-energy-analysis-service-1 0.04% 60.8MiB / 2GiB
+17:25:05 ami-r7-energy-analysis-worker-1 54.96% 61.52MiB / 2GiB
+17:25:05 ami-r7-energy-analysis-worker-2 60.83% 62.95MiB / 2GiB
+17:25:17 ami-r7-energy-analysis-service-1 0.05% 60.82MiB / 2GiB
+17:25:17 ami-r7-energy-analysis-worker-1 49.78% 61.31MiB / 2GiB
+17:25:17 ami-r7-energy-analysis-worker-2 57.04% 63.23MiB / 2GiB
+17:25:29 ami-r7-energy-analysis-service-1 0.05% 61.34MiB / 2GiB
+17:25:29 ami-r7-energy-analysis-worker-1 46.89% 63.64MiB / 2GiB
+17:25:29 ami-r7-energy-analysis-worker-2 71.80% 65.34MiB / 2GiB
+17:25:41 ami-r7-energy-analysis-service-1 0.15% 61.86MiB / 2GiB
+17:25:41 ami-r7-energy-analysis-worker-1 49.16% 63.51MiB / 2GiB
+17:25:41 ami-r7-energy-analysis-worker-2 45.32% 62.68MiB / 2GiB
+17:25:56 ami-r7-energy-analysis-service-1 0.05% 61.61MiB / 2GiB
+17:25:56 ami-r7-energy-analysis-worker-1 34.04% 63.57MiB / 2GiB
+17:25:56 ami-r7-energy-analysis-worker-2 85.46% 62.74MiB / 2GiB
+17:26:08 ami-r7-energy-analysis-service-1 0.05% 61.43MiB / 2GiB
+17:26:08 ami-r7-energy-analysis-worker-1 56.64% 64.29MiB / 2GiB
+17:26:08 ami-r7-energy-analysis-worker-2 62.40% 62.79MiB / 2GiB
+17:26:20 ami-r7-energy-analysis-service-1 0.05% 61.45MiB / 2GiB
+17:26:20 ami-r7-energy-analysis-worker-1 52.71% 63.84MiB / 2GiB
+17:26:20 ami-r7-energy-analysis-worker-2 48.98% 62.84MiB / 2GiB
+17:26:32 ami-r7-energy-analysis-service-1 0.05% 61.47MiB / 2GiB
+17:26:32 ami-r7-energy-analysis-worker-1 28.30% 63.88MiB / 2GiB
+17:26:32 ami-r7-energy-analysis-worker-2 24.58% 62.62MiB / 2GiB
+17:26:44 ami-r7-energy-analysis-service-1 0.06% 65.9MiB / 2GiB
+17:26:44 ami-r7-energy-analysis-worker-1 0.17% 64.5MiB / 2GiB
+17:26:44 ami-r7-energy-analysis-worker-2 48.30% 62.9MiB / 2GiB
+17:26:56 ami-r7-energy-analysis-service-1 0.21% 65.55MiB / 2GiB
+17:26:56 ami-r7-energy-analysis-worker-1 84.69% 66.29MiB / 2GiB
+17:26:56 ami-r7-energy-analysis-worker-2 44.15% 65.29MiB / 2GiB
+17:27:08 ami-r7-energy-analysis-service-1 0.04% 65.57MiB / 2GiB
+17:27:08 ami-r7-energy-analysis-worker-1 100.26% 66.47MiB / 2GiB
+17:27:08 ami-r7-energy-analysis-worker-2 101.62% 65.02MiB / 2GiB
+17:27:20 ami-r7-energy-analysis-service-1 0.15% 66.07MiB / 2GiB
+17:27:20 ami-r7-energy-analysis-worker-1 43.48% 66.27MiB / 2GiB
+17:27:20 ami-r7-energy-analysis-worker-2 100.55% 65.34MiB / 2GiB
+17:27:32 ami-r7-energy-analysis-service-1 0.04% 65.61MiB / 2GiB
+17:27:32 ami-r7-energy-analysis-worker-1 31.49% 66.3MiB / 2GiB
+17:27:32 ami-r7-energy-analysis-worker-2 100.59% 65.68MiB / 2GiB
+17:27:44 ami-r7-energy-analysis-service-1 0.04% 65.67MiB / 2GiB
+17:27:44 ami-r7-energy-analysis-worker-1 74.24% 66.43MiB / 2GiB
+17:27:44 ami-r7-energy-analysis-worker-2 100.03% 67.62MiB / 2GiB
+17:27:56 ami-r7-energy-analysis-service-1 0.05% 65.7MiB / 2GiB
+17:27:56 ami-r7-energy-analysis-worker-1 85.26% 66.93MiB / 2GiB
+17:27:56 ami-r7-energy-analysis-worker-2 100.15% 67.71MiB / 2GiB
+17:28:08 ami-r7-energy-analysis-service-1 0.04% 65.7MiB / 2GiB
+17:28:08 ami-r7-energy-analysis-worker-1 20.98% 66.81MiB / 2GiB
+17:28:08 ami-r7-energy-analysis-worker-2 100.50% 67.79MiB / 2GiB
+17:28:21 ami-r7-energy-analysis-service-1 0.04% 65.75MiB / 2GiB
+17:28:21 ami-r7-energy-analysis-worker-1 100.44% 69.02MiB / 2GiB
+17:28:21 ami-r7-energy-analysis-worker-2 100.36% 67.87MiB / 2GiB
+17:28:33 ami-r7-energy-analysis-service-1 0.04% 66.21MiB / 2GiB
+17:28:33 ami-r7-energy-analysis-worker-1 100.31% 68.88MiB / 2GiB
+17:28:33 ami-r7-energy-analysis-worker-2 0.04% 67.69MiB / 2GiB
+17:28:45 ami-r7-energy-analysis-service-1 0.04% 66.24MiB / 2GiB
+17:28:45 ami-r7-energy-analysis-worker-1 99.97% 69.31MiB / 2GiB
+17:28:45 ami-r7-energy-analysis-worker-2 0.04% 67.69MiB / 2GiB
+17:28:57 ami-r7-energy-analysis-service-1 0.00% 0B / 0B
+17:28:57 ami-r7-energy-analysis-worker-1 0.00% 0B / 0B
+17:28:57 ami-r7-energy-analysis-worker-2 1.44% 69.03MiB / 2GiB
+carga después:  17:29:07 up 2 days,  9:20, 18 users,  load average: 8.29, 5.87, 4.67
