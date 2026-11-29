@@ -1,0 +1,122 @@
+{
+  "exchanges": [
+    {
+      "name": "AMIExchange",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "TelemetryQueue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "AMIExchange",
+        "x-dead-letter-routing-key": "dead"
+      }
+    },
+    {
+      "name": "CriticalEventQueue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "AMIExchange",
+        "x-dead-letter-routing-key": "dead"
+      }
+    },
+    {
+      "name": "FieldReportQueue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "AMIExchange",
+        "x-dead-letter-routing-key": "dead"
+      }
+    },
+    {
+      "name": "AnalyticsTaskQueue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "AMIExchange",
+        "x-dead-letter-routing-key": "dead"
+      }
+    },
+    {
+      "name": "AnalyticsResultQueue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "AMIExchange",
+        "x-dead-letter-routing-key": "dead"
+      }
+    },
+    {
+      "name": "DeadLetterQueue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    {
+      "source": "AMIExchange",
+      "vhost": "/",
+      "destination": "TelemetryQueue",
+      "destination_type": "queue",
+      "routing_key": "telemetry.normal",
+      "arguments": {}
+    },
+    {
+      "source": "AMIExchange",
+      "vhost": "/",
+      "destination": "CriticalEventQueue",
+      "destination_type": "queue",
+      "routing_key": "telemetry.critical",
+      "arguments": {}
+    },
+    {
+      "source": "AMIExchange",
+      "vhost": "/",
+      "destination": "FieldReportQueue",
+      "destination_type": "queue",
+      "routing_key": "field.report",
+      "arguments": {}
+    },
+    {
+      "source": "AMIExchange",
+      "vhost": "/",
+      "destination": "AnalyticsTaskQueue",
+      "destination_type": "queue",
+      "routing_key": "analytics.task",
+      "arguments": {}
+    },
+    {
+      "source": "AMIExchange",
+      "vhost": "/",
+      "destination": "AnalyticsResultQueue",
+      "destination_type": "queue",
+      "routing_key": "analytics.result",
+      "arguments": {}
+    },
+    {
+      "source": "AMIExchange",
+      "vhost": "/",
+      "destination": "DeadLetterQueue",
+      "destination_type": "queue",
+      "routing_key": "dead",
+      "arguments": {}
+    }
+  ]
+}
