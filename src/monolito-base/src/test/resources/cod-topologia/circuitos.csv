@@ -1,0 +1,3 @@
+circuit_id,nombre,subestacion_id,zona,tension_nominal_kv
+C-1,Circuito sintético 1,SUB-PRUEBA,"Zona de prueba A, norte",13.2
+C-2,Circuito sintético 2,SUB-PRUEBA,Zona de prueba B,13.2

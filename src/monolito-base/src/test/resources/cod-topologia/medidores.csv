@@ -1,0 +1,5 @@
+meter_id,transformer_id,tipo_usuario,latitud,longitud,estrato
+M1,TA,Residencial,3.4501,-76.5301,3
+M2,TA,Comercial,3.4502,-76.5302,4
+M3,TB,Residencial,3.4601,-76.5201,2
+M4,TC,Industrial,3.4001,-76.5401,5

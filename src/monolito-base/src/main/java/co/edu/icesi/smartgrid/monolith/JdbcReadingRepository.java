@@ -22,5 +22,12 @@ public final class JdbcReadingRepository implements ReadingRepository {
         } catch(SQLException e){try{db.rollback();}catch(SQLException rollback){e.addSuppressed(rollback);}throw e;}
     }
     public long count() throws SQLException {try(Statement s=db.createStatement();ResultSet r=s.executeQuery("SELECT count(*) FROM ami_reading")){r.next();long n=r.getLong(1);db.commit();return n;}catch(SQLException e){db.rollback();throw e;}}
+    public java.util.List<DeviceState> latestStates() throws SQLException {
+        java.util.List<DeviceState> out=new java.util.ArrayList<>();
+        try(Statement s=db.createStatement();ResultSet r=s.executeQuery("SELECT meter_id, transformer_id, measured_at, event_code FROM ami_state")){
+            while(r.next()) out.add(new DeviceState(r.getString(1),r.getString(2),r.getObject(3,java.time.LocalDateTime.class),r.getString(4)));
+            db.commit();return out;
+        }catch(SQLException e){db.rollback();throw e;}
+    }
     public void close() throws SQLException {db.close();}
 }

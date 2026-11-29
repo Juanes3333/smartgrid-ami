@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COD · Estado de la red</title>
+<!-- CODView (MVC) de la consola operativa del Centro de Operación y Distribución. -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f6f9; --panel: #ffffff; --ink: #1b2430; --muted: #5d6b7c; --line: #dde3ea; --accent: #1f5fa8;
+    --s-NORMAL: #2e7d32; --s-ADVERTENCIA: #b8860b; --s-SOBRECARGA: #e65100; --s-FRAUDE: #6a1b9a; --s-CORTE: #c62828;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: #13263d; color: #fff; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 600; }
+  header .sp { flex: 1; }
+  header .meta { font-size: 13px; opacity: .9; }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #9aa5b1; }
+  .dot.on { background: #4caf50; box-shadow: 0 0 0 3px rgba(76,175,80,.3); }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  header button { background: transparent; color: #fff; border-color: rgba(255,255,255,.4); }
+  nav.tabs { display: flex; gap: 4px; padding: 0 16px; background: #13263d; }
+  nav.tabs button { background: transparent; color: #c9d5e3; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 8px 12px; }
+  nav.tabs button.active { color: #fff; border-bottom-color: #64b5f6; }
+  main { display: grid; grid-template-columns: 300px 1fr 340px; gap: 12px; padding: 12px; height: calc(100vh - 92px); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: auto; }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 1; }
+  #map { height: 100%; border-radius: 8px; border: 1px solid var(--line); }
+  .circuit { padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .circuit:hover { background: #f0f4f9; }
+  .circuit .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .circuit .zone { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .counts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .chip { font-size: 11px; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; color: #fff; white-space: nowrap; }
+  .list-item { padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .list-item .t { color: var(--muted); font-size: 12px; }
+  .list-item.click { cursor: pointer; }
+  .list-item.click:hover { background: #f0f4f9; }
+  .empty { padding: 14px 12px; color: var(--muted); font-size: 13px; }
+  .right { display: grid; grid-template-rows: 1fr 1.3fr; gap: 12px; min-height: 0; }
+  .legend { background: #fff; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); font-size: 12px; line-height: 1.7; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  #login { max-width: 360px; margin: 10vh auto; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 24px; }
+  #login h1 { font-size: 20px; margin: 0 0 4px; }
+  #login p { color: var(--muted); margin: 0 0 16px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input[type=text], input[type=password], select { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
+  .error { color: var(--s-CORTE); font-size: 13px; min-height: 18px; margin-top: 8px; }
+  #admin { padding: 16px; display: grid; grid-template-columns: 1fr 340px; gap: 16px; align-items: start; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+  .checks label { display: inline-flex; align-items: center; gap: 4px; margin: 0 10px 4px 0; color: var(--ink); }
+  .hidden { display: none !important; }
+  .popup table td { padding: 3px 6px; font-size: 12px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; height: auto; } #map { height: 60vh; } #admin { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="login" class="hidden">
+  <h1>Centro de Operación y Distribución</h1>
+  <p>Consola de estado de la red en tiempo real</p>
+  <form id="loginForm">
+    <label for="u">Usuario</label><input id="u" type="text" autocomplete="username" required>
+    <label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password" required>
+    <div class="error" id="loginError"></div>
+    <button class="primary" type="submit" style="width:100%;margin-top:8px">Ingresar</button>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <h1>COD · Estado de la red</h1>
+    <span class="live"><span class="dot" id="liveDot"></span><span id="liveText">Conectando…</span></span>
+    <span class="sp"></span>
+    <span class="meta" id="counter"></span>
+    <span class="meta" id="who"></span>
+    <button id="logout">Salir</button>
+  </header>
+  <nav class="tabs">
+    <button data-tab="monitor" class="active">Monitoreo</button>
+    <button data-tab="admin" id="adminTab" class="hidden">Operadores y zonas</button>
+  </nav>
+
+  <main id="monitor">
+    <section class="panel">
+      <h2>Circuitos de mi zona</h2>
+      <div id="circuits"></div>
+    </section>
+    <section><div id="map"></div></section>
+    <section class="right">
+      <div class="panel"><h2>Transformadores con alarma</h2><div id="alarms"></div></div>
+      <div class="panel"><h2>Eventos en tiempo real</h2><div id="events"></div></div>
+    </section>
+  </main>
+
+  <section id="admin" class="hidden">
+    <div class="panel">
+      <h2>Usuarios y circuitos asignados</h2>
+      <table><thead><tr><th>Usuario</th><th>Rol</th><th>Circuitos (zonas)</th><th></th></tr></thead><tbody id="users"></tbody></table>
+    </div>
+    <div class="panel" style="padding:0 12px 12px">
+      <h2 style="margin:0 -12px">Nuevo usuario</h2>
+      <form id="newUser">
+        <label for="nu">Usuario</label><input id="nu" type="text" required>
+        <label for="np">Contraseña (mínimo 8 caracteres)</label><input id="np" type="password" autocomplete="new-password" required>
+        <label for="nr">Rol</label>
+        <select id="nr"><option value="OPERATOR">Operador</option><option value="ADMIN">Administrador</option></select>
+        <div class="error" id="newUserError"></div>
+        <button class="primary" type="submit">Crear</button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+const API = "/cod/api/";
+let me = null, states = {}, circuits = {}, transformers = {}, markers = {}, map = null, es = null, changes = 0, total = 0;
+
+const $ = (id) => document.getElementById(id);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function color(s) { return getComputedStyle(document.documentElement).getPropertyValue("--s-" + s).trim() || "#777"; }
+function badge(s) { const b = el("span", "badge", (states[s] || {}).label || s); b.style.background = color(s); return b; }
+function sev(s) { return (states[s] || {}).severity || 0; }
+function fmt(ts) { return ts ? ts.replace("T", " ").slice(0, 19) : "—"; }
+
+async function api(path, opts = {}) {
+  const o = Object.assign({ credentials: "same-origin", headers: {} }, opts);
+  if (o.method && o.method !== "GET") o.headers["X-COD"] = "1";
+  if (o.form) { o.body = new URLSearchParams(o.form); o.headers["Content-Type"] = "application/x-www-form-urlencoded"; delete o.form; }
+  const r = await fetch(API + path, o);
+  const body = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== "login") { showLogin(); throw new Error("sesión"); }
+  if (!r.ok) throw new Error(body.error || ("Error " + r.status));
+  return body;
+}
+
+function showLogin() { if (es) es.close(); $("app").classList.add("hidden"); $("login").classList.remove("hidden"); }
+
+$("loginForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); $("loginError").textContent = "";
+  try { me = await api("login", { method: "POST", form: { username: $("u").value, password: $("p").value } }); $("p").value = ""; start(); }
+  catch (e) { $("loginError").textContent = e.message; }
+});
+$("logout").addEventListener("click", async () => { try { await api("logout", { method: "POST" }); } catch (e) {} me = null; showLogin(); });
+document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("nav.tabs button").forEach((x) => x.classList.toggle("active", x === b));
+  $("monitor").classList.toggle("hidden", b.dataset.tab !== "monitor");
+  $("admin").classList.toggle("hidden", b.dataset.tab !== "admin");
+  if (b.dataset.tab === "admin") loadUsers(); else if (map) setTimeout(() => map.invalidateSize(), 50);
+}));
+
+async function start() {
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("who").textContent = me.username + " · " + (me.role === "ADMIN" ? "Administrador" : "Operador");
+  $("adminTab").classList.toggle("hidden", me.role !== "ADMIN");
+  if (!map) {
+    map = L.map("map", { preferCanvas: true }).setView([3.43, -76.52], 12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(map);
+    const legend = L.control({ position: "bottomright" });
+    legend.onAdd = () => { const d = el("div", "legend"); d.id = "legend"; return d; };
+    legend.addTo(map);
+  }
+  await loadGrid(true);
+  connect();
+}
+
+async function loadGrid(fit) {
+  const g = await api("grid");
+  states = g.states; circuits = {}; transformers = {};
+  g.circuits.forEach((c) => circuits[c.id] = c);
+  g.transformers.forEach((t) => transformers[t.id] = t);
+  total = g.datagrams; changes = 0;
+  Object.values(markers).forEach((m) => m.remove()); markers = {};
+  g.transformers.forEach(drawMarker);
+  renderLegend(); renderCircuits(); renderAlarms();
+  const ev = $("events"); ev.textContent = "";
+  if (!g.events.length) ev.appendChild(el("div", "empty", "Sin eventos todavía."));
+  g.events.slice().reverse().forEach((e) => addEvent(e));
+  renderCounter();
+  const pts = g.transformers.filter((t) => t.lat != null).map((t) => [t.lat, t.lon]);
+  if (fit && pts.length) map.fitBounds(pts, { padding: [30, 30] });
+  if (!g.circuits.length) $("circuits").appendChild(el("div", "empty", "No tiene circuitos asignados. Pida al administrador que le asigne una zona."));
+}
+
+function renderLegend() {
+  const d = $("legend"); if (!d) return; d.textContent = "";
+  Object.keys(states).forEach((s) => { const r = el("div"); const i = el("i"); i.style.background = color(s); r.append(i, document.createTextNode(states[s].label)); d.appendChild(r); });
+}
+
+function drawMarker(t) {
+  if (t.lat == null || t.lon == null) return;
+  const m = L.circleMarker([t.lat, t.lon], { radius: 8, weight: 2, color: "#fff", fillOpacity: .95, fillColor: color(t.state) });
+  m.bindTooltip(t.id + " · " + (states[t.state] || {}).label);
+  m.on("click", () => showTransformer(t.id));
+  m.addTo(map); markers[t.id] = m;
+}
+
+function updateMarker(id) {
+  const t = transformers[id], m = markers[id]; if (!t || !m) return;
+  m.setStyle({ fillColor: color(t.state), radius: t.state === "NORMAL" ? 8 : 11 });
+  m.setTooltipContent(t.id + " · " + (states[t.state] || {}).label);
+  if (t.state !== "NORMAL") m.bringToFront();
+}
+
+async function showTransformer(id) {
+  try {
+    const d = await api("transformers/" + encodeURIComponent(id));
+    const t = d.transformer, box = el("div", "popup");
+    const h = el("div"); const b = el("b", null, t.id + " "); h.append(b, badge(t.state)); box.appendChild(h);
+    box.appendChild(el("div", "t", "Circuito " + t.circuitId + " · " + t.sector + " · " + t.kva + " kVA"));
+    box.appendChild(el("div", "t", "Última lectura: " + fmt(t.lastSeen)));
+    const tb = el("table");
+    d.devices.forEach((x) => { const tr = el("tr"); const s = el("td"); s.appendChild(badge(x.state));
+      tr.append(el("td", null, x.id), el("td", null, x.type), s, el("td", null, fmt(x.measuredAt))); tb.appendChild(tr); });
+    box.appendChild(tb);
+    L.popup({ maxWidth: 420 }).setLatLng(markers[id].getLatLng()).setContent(box).openOn(map);
+  } catch (e) { console.warn(e); }
+}
+
+function renderCircuits() {
+  const box = $("circuits"); box.textContent = "";
+  Object.values(circuits).forEach((c) => {
+    const counts = {}; Object.keys(states).forEach((s) => counts[s] = 0);
+    Object.values(transformers).filter((t) => t.circuitId === c.id).forEach((t) => counts[t.state]++);
+    const d = el("div", "circuit"); d.title = "Centrar el mapa en este circuito";
+    const row = el("div", "row"); row.append(el("b", null, c.id), badge(c.state)); d.appendChild(row);
+    d.appendChild(el("div", "zone", c.zone));
+    const ch = el("div", "counts");
+    Object.keys(states).forEach((s) => { if (counts[s]) { const x = el("span", "chip", counts[s] + " " + states[s].label.toLowerCase()); x.style.borderColor = color(s); ch.appendChild(x); } });
+    d.appendChild(ch);
+    d.addEventListener("click", () => { const pts = Object.values(transformers).filter((t) => t.circuitId === c.id && t.lat != null).map((t) => [t.lat, t.lon]); if (pts.length) map.fitBounds(pts, { padding: [30, 30] }); });
+    box.appendChild(d);
+  });
+}
+
+function renderAlarms() {
+  const box = $("alarms"); box.textContent = "";
+  const list = Object.values(transformers).filter((t) => t.state !== "NORMAL").sort((a, b) => sev(b.state) - sev(a.state) || a.id.localeCompare(b.id));
+  if (!list.length) { box.appendChild(el("div", "empty", "Todos los transformadores en estado normal.")); return; }
+  list.forEach((t) => {
+    const d = el("div", "list-item click"); const row = el("div", "row"); row.style.display = "flex"; row.style.justifyContent = "space-between";
+    row.append(el("b", null, t.id + " · " + t.circuitId), badge(t.state)); d.appendChild(row);
+    d.appendChild(el("div", "t", "Última lectura " + fmt(t.lastSeen)));
+    d.addEventListener("click", () => { map.setView(markers[t.id].getLatLng(), 16); showTransformer(t.id); });
+    box.appendChild(d);
+  });
+}
+
+function addEvent(e) {
+  const box = $("events"); const empty = box.querySelector(".empty"); if (empty) empty.remove();
+  const d = el("div", "list-item");
+  const row = el("div"); row.style.display = "flex"; row.style.justifyContent = "space-between"; row.style.gap = "6px";
+  const normal = e.deviceState === "NORMAL";
+  row.append(el("b", null, normal ? "Normalizado " + e.deviceId : (e.eventCode || "") + " · " + e.deviceId), badge(e.deviceState));
+  d.appendChild(row);
+  d.appendChild(el("div", "t", "Transformador " + e.transformerId + " (" + e.circuitId + ") · " + fmt(e.measuredAt)));
+  box.insertBefore(d, box.firstChild);
+  while (box.children.length > 100) box.removeChild(box.lastChild);
+}
+
+function renderCounter() { $("counter").textContent = "Datagramas: " + (total + changes).toLocaleString("es-CO"); }
+
+let renderPending = false;
+function scheduleRender() { if (renderPending) return; renderPending = true; requestAnimationFrame(() => { renderPending = false; renderCircuits(); renderAlarms(); renderCounter(); }); }
+
+function connect() {
+  if (es) es.close();
+  es = new EventSource(API + "stream");
+  es.onopen = () => { $("liveDot").classList.add("on"); $("liveText").textContent = "En vivo"; };
+  es.onerror = async () => {
+    $("liveDot").classList.remove("on"); $("liveText").textContent = "Reconectando…";
+    try { await api("me"); } catch (e) { return; }
+  };
+  es.addEventListener("change", (msg) => {
+    const e = JSON.parse(msg.data); changes++;
+    const t = transformers[e.transformerId];
+    if (t) { const before = t.state; t.state = e.transformerState; if (!t.lastSeen || e.measuredAt > t.lastSeen) t.lastSeen = e.measuredAt; if (before !== t.state) updateMarker(t.id); }
+    if (circuits[e.circuitId]) circuits[e.circuitId].state = e.circuitState;
+    if (e.deviceState !== e.previousDeviceState) addEvent(e);
+    scheduleRender();
+  });
+}
+
+async function loadUsers() {
+  try {
+    const d = await api("operators"); const tb = $("users"); tb.textContent = "";
+    d.users.forEach((u) => {
+      const tr = el("tr");
+      tr.append(el("td", null, u.username), el("td", null, u.role === "ADMIN" ? "Administrador" : "Operador"));
+      const td = el("td"), btn = el("td");
+      if (u.role === "ADMIN") { td.appendChild(el("span", "t", "Todos los circuitos")); }
+      else {
+        const checks = el("div", "checks");
+        d.circuits.forEach((c) => { const l = el("label"); const cb = el("input"); cb.type = "checkbox"; cb.value = c.id; cb.checked = u.circuits.includes(c.id);
+          l.append(cb, document.createTextNode(c.id + " · " + c.zone)); checks.appendChild(l); });
+        td.appendChild(checks);
+        const save = el("button", null, "Guardar");
+        save.addEventListener("click", async () => {
+          const sel = [...checks.querySelectorAll("input:checked")].map((x) => x.value).join(",");
+          try { await api("operators/" + encodeURIComponent(u.username) + "/circuits", { method: "POST", form: { circuits: sel } }); save.textContent = "Guardado ✓"; setTimeout(() => save.textContent = "Guardar", 1500); }
+          catch (e) { save.textContent = "Error: " + e.message; }
+        });
+        btn.appendChild(save);
+      }
+      tr.append(td, btn); tb.appendChild(tr);
+    });
+  } catch (e) { console.warn(e); }
+}
+
+$("newUser").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); $("newUserError").textContent = "";
+  try { await api("operators", { method: "POST", form: { username: $("nu").value, password: $("np").value, role: $("nr").value } });
+    $("nu").value = ""; $("np").value = ""; loadUsers(); }
+  catch (e) { $("newUserError").textContent = e.message; }
+});
+
+(async () => { try { me = await api("me"); start(); } catch (e) { showLogin(); } })();
+</script>
+</body>
+</html>

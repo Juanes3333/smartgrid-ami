@@ -1,0 +1,4 @@
+transformer_id,circuit_id,macromedidor_id,capacidad_kva,latitud,longitud,barrio
+TA,C-1,MACRO-TA,75.0,3.45,-76.53,Sector-A1
+TB,C-1,MACRO-TB,50.0,3.46,-76.52,Sector-A2
+TC,C-2,MACRO-TC,112.5,3.40,-76.54,Sector-B1
