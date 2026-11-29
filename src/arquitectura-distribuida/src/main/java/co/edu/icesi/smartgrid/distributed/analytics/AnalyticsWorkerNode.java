@@ -14,7 +14,8 @@ import java.util.concurrent.CountDownLatch;
  * resultado en {@code AnalyticsResultQueue} con confirmación del broker y solo entonces hace ACK. Si la tarea
  * falla, NACK sin reencolar: va a {@code DeadLetterQueue} (no hay reencolado infinito).
  *
- * <pre>AMI_RABBIT_USER=... AMI_RABBIT_PASSWORD=... java -cp ... AnalyticsWorkerNode config.properties [nombre]</pre>
+ * Entrada de {@code energy-analysis-worker.jar}.
+ * <pre>AMI_RABBIT_USER=... AMI_RABBIT_PASSWORD=... java -jar energy-analysis-worker.jar config.properties [nombre]</pre>
  * Corre hasta que se detiene el proceso (SIGTERM).
  */
 public final class AnalyticsWorkerNode {
@@ -24,7 +25,9 @@ public final class AnalyticsWorkerNode {
             System.err.println("Uso: AnalyticsWorkerNode <config.properties> [nombre]");
             System.exit(2);
         }
-        String name = args.length == 2 ? args[1] : "worker-" + ProcessHandle.current().pid();
+        String host = System.getenv("HOSTNAME");
+        String name = args.length == 2 ? args[1]
+                : "worker-" + (host == null || host.isBlank() ? String.valueOf(ProcessHandle.current().pid()) : host);
         EnergyAnalysisWorker worker = new EnergyAnalysisWorker(AnalysisConfig.load(Path.of(args[0])));
         Connection conn = AmqpSupport.connect("r7-" + name);
         Channel in = conn.createChannel();
@@ -51,6 +54,12 @@ public final class AnalyticsWorkerNode {
         System.out.printf("[%s] esperando tareas en %s (%s)%n", name, BrokerTopology.TASK, AmqpSupport.brokerLabel());
         CountDownLatch stop = new CountDownLatch(1);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            long cpu = co.edu.icesi.smartgrid.analytics.app.R7AnalysisRunner.processCpuNanos();
+            long heap = 0;
+            for (var p : java.lang.management.ManagementFactory.getMemoryPoolMXBeans()) {
+                if (p.getType() == java.lang.management.MemoryType.HEAP && p.getPeakUsage() != null) heap += p.getPeakUsage().getUsed();
+            }
+            System.out.printf("[%s] fin: CPU del proceso %d ms, heap pico %.1f MB%n", name, cpu / 1_000_000, heap / 1048576.0);
             try { conn.close(5_000); } catch (Exception ignored) { }
             stop.countDown();
         }));

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# =============================================================================
+# Infraestructura del R7 distribuido en 205m05 (Docker Compose, proyecto ami-r7):
+# MessageBrokerNode (RabbitMQ) y HistoricalDataNode (PostgreSQL). El servicio y
+# los workers los levanta cada corrida (run_r7_distributed_remote.sh).
+#
+# Uso: DIST_DIR=<carpeta con compose.r7.yml, jars y rabbitmq-definitions.json> \
+#        bash r7_stack.sh up|down|status
+# 'up' requiere AMI_RABBIT_USER, AMI_RABBIT_PASSWORD y AMI_HISTDB_PASSWORD en el
+# entorno (nunca en archivos). 'down' borra los contenedores y sus datos.
+# =============================================================================
+set -euo pipefail
+DIST="$(cd "${DIST_DIR:?Falta DIST_DIR}" && pwd)"
+export R7_DIST_DIR="$DIST" R7_UID="$(id -u)" R7_GID="$(id -g)"
+COMPOSE=(docker compose -p ami-r7 -f "$DIST/compose.r7.yml")
+
+wait_healthy() {
+  for _ in $(seq 1 60); do
+    [ "$(docker inspect -f '{{.State.Health.Status}}' "$1" 2>/dev/null)" = "healthy" ] && return 0
+    sleep 2
+  done
+  echo "$1 no quedó saludable" >&2; return 1
+}
+
+case "${1:-}" in
+  up)
+    : "${AMI_RABBIT_USER:?}"; : "${AMI_RABBIT_PASSWORD:?}"; : "${AMI_HISTDB_PASSWORD:?}"
+    "${COMPOSE[@]}" up -d rabbitmq historical-db
+    wait_healthy ami-r7-rabbitmq
+    wait_healthy ami-r7-historical-db
+    # Topología de Persona 3 (exchange, 6 colas, DLQ y bindings).
+    for i in $(seq 1 30); do   # la app 'rabbit' puede tardar unos segundos más que el chequeo de salud
+      docker exec -u rabbitmq ami-r7-rabbitmq rabbitmqctl -q import_definitions /etc/rabbitmq/ami-definitions.json         >/dev/null 2>&1 && break
+      [ "$i" = 30 ] && { echo "no se pudo importar rabbitmq-definitions.json" >&2; exit 1; }
+      sleep 2
+    done
+    echo "stack ami-r7 arriba: $(docker exec -u rabbitmq ami-r7-rabbitmq rabbitmqctl -q list_queues name | tr '\n' ' ')"
+    ;;
+  down)
+    "${COMPOSE[@]}" down -v --remove-orphans
+    ;;
+  status)
+    "${COMPOSE[@]}" ps
+    ;;
+  *)
+    echo "Uso: DIST_DIR=... bash r7_stack.sh up|down|status" >&2; exit 2;;
+esac

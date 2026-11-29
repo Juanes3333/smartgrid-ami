@@ -1,0 +1,88 @@
+# Prototipo del corredor analítico R7 en 205m05, según el Deployment:
+#   MessageBrokerNode         -> rabbitmq            (topología: config/rabbitmq-definitions.json)
+#   HistoricalDataNode        -> historical-db       (PostgreSQL 16, esquema monthly_balance)
+#   AnalyticsCoordinatorNode  -> energy-analysis-service (EnergyAnalysisCoordinator, ResultAggregator,
+#                                MonthlyBalanceRepository, EnergyReportService; HTTP IAnalisysJob/IBalanceQuery)
+#   AnalyticsWorkerNode [1..N]-> energy-analysis-worker  (--scale energy-analysis-worker=N)
+# El dataset se monta de solo lectura en la misma ruta del servidor (el prototipo lee el CSV directo).
+# Solo se publica el puerto HTTP del servicio, y solo en 127.0.0.1. Credenciales por variables de entorno.
+# Uso: scripts/r7/r7_stack.sh (infraestructura) y scripts/r7/run_r7_distributed_remote.sh (una corrida).
+name: ami-r7
+
+x-java: &java
+  image: eclipse-temurin:17-jre
+  user: "${R7_UID:-1001}:${R7_GID:-1001}"
+  volumes:
+    - ${R7_DIST_DIR:-.}:/opt/r7:ro
+    - ${R7_DATASET_DIR:-/nonexistent}:${R7_DATASET_DIR:-/nonexistent}:ro
+    - ${R7_WORKDIR:-/tmp}:${R7_WORKDIR:-/tmp}
+  depends_on:
+    rabbitmq: { condition: service_healthy }
+    historical-db: { condition: service_healthy }
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: ami-r7-rabbitmq
+    # Con el usuario por defecto (root) el nodo no puede leer su .erlang.cookie (eacces) en 205m05 y se cae.
+    user: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${AMI_RABBIT_USER:-}
+      RABBITMQ_DEFAULT_PASS: ${AMI_RABBIT_PASSWORD:-}
+    volumes:
+      - ${R7_DIST_DIR:-.}/rabbitmq-definitions.json:/etc/rabbitmq/ami-definitions.json:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 10s
+      retries: 24
+    cpus: 1
+    mem_limit: 512m
+
+  historical-db:
+    image: postgres:16-alpine
+    container_name: ami-r7-historical-db
+    environment:
+      POSTGRES_DB: ami_r7
+      POSTGRES_USER: ami_r7
+      POSTGRES_PASSWORD: ${AMI_HISTDB_PASSWORD:-}
+    # Datos en memoria del contenedor: viven lo que dura el stack (las credenciales se generan por sesión).
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ami_r7 -d ami_r7"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    cpus: 1
+    mem_limit: 512m
+
+  energy-analysis-service:
+    <<: *java
+    command: ["java", "-XX:MaxRAMPercentage=75", "-jar", "/opt/r7/energy-analysis-service.jar", "serve", "${R7_CONFIG:-}"]
+    environment:
+      AMI_RABBIT_HOST: rabbitmq
+      AMI_RABBIT_USER: ${AMI_RABBIT_USER:-}
+      AMI_RABBIT_PASSWORD: ${AMI_RABBIT_PASSWORD:-}
+      AMI_HISTDB_URL: jdbc:postgresql://historical-db:5432/ami_r7
+      AMI_HISTDB_USER: ami_r7
+      AMI_HISTDB_PASSWORD: ${AMI_HISTDB_PASSWORD:-}
+      AMI_HTTP_BIND: 0.0.0.0
+      AMI_HTTP_PORT: "8080"
+      AMI_R7_WORKERS: ${R7_WORKERS:-n/d}
+    ports:
+      - "127.0.0.1:${R7_HTTP_PORT:-38080}:8080"
+    cpus: 1
+    mem_limit: 2g
+
+  energy-analysis-worker:
+    <<: *java
+    command: ["java", "-XX:MaxRAMPercentage=75", "-jar", "/opt/r7/energy-analysis-worker.jar", "${R7_CONFIG:-}"]
+    environment:
+      AMI_RABBIT_HOST: rabbitmq
+      AMI_RABBIT_USER: ${AMI_RABBIT_USER:-}
+      AMI_RABBIT_PASSWORD: ${AMI_RABBIT_PASSWORD:-}
+    # Presupuesto por worker = presupuesto total / N (DP-11): lo calcula run_r7_distributed_remote.sh.
+    cpus: ${R7_WORKER_CPUS:-1}
+    mem_limit: ${R7_WORKER_MEM:-1g}
+    stop_grace_period: 20s

@@ -74,6 +74,19 @@ end_ts=$(next_ts "$END_AT"); force_ts=$(next_ts "${FORCE_AT:-}"); REQUIRED="${RE
 
 # La numeración sigue desde la última corrida existente (permite relanzar).
 n=$(ls -d "$S"/[0-9]*_* 2>/dev/null | sed 's|.*/||; s|_.*||' | sort -n | tail -1 || true); n=${n:-0}
+# Modos distN: el stack de contenedores (broker y BD histórica) vive lo que dura la serie. Si no se dan
+# credenciales, se generan al azar solo en memoria de este proceso y el stack se borra al terminar.
+case " $PAIR " in *" dist"*)
+  : "${DIST_DIR:?DIST_DIR requerido para los modos dist}"
+  export AMI_RABBIT_USER="${AMI_RABBIT_USER:-ami_r7}"
+  export AMI_RABBIT_PASSWORD="${AMI_RABBIT_PASSWORD:-$(head -c 24 /dev/urandom | od -An -tx1 | tr -dc '0-9a-f')}"
+  export AMI_HISTDB_PASSWORD="${AMI_HISTDB_PASSWORD:-$(head -c 24 /dev/urandom | od -An -tx1 | tr -dc '0-9a-f')}"
+  export R7_WORKDIR="${R7_WORKDIR:-$(pwd)}"
+  stack_down() { DIST_DIR="$DIST_DIR" bash "$HERE/r7_stack.sh" down >/dev/null 2>&1 || true; log "stack ami-r7 detenido"; }
+  stack_up() { DIST_DIR="$DIST_DIR" bash "$HERE/r7_stack.sh" up 2>&1 | while read -r l; do log "$l"; done; }
+  trap stack_down EXIT
+  STACK=1;;
+esac
 slot=0; pairs=0; ok=0
 for at in $SLOTS; do
   slot=$((slot + 1))
@@ -111,7 +124,8 @@ for at in $SLOTS; do
     runner="run_r7_remote.sh"
     case "$mode" in dist[0-9]*)
       runner="run_r7_distributed_remote.sh"; jar="${DIST_DIR:?DIST_DIR=carpeta del distribuido requerida para el modo $mode}"
-      arg="${mode#dist}";;
+      arg="${mode#dist}"
+      [ "${STACK_UP:-0}" = 1 ] || { stack_up || log "no se pudo levantar el stack ami-r7"; STACK_UP=1; };;
     esac
     ps -eo user,pcpu,pmem,etime,comm --sort=-pcpu | head -6 > "$S/${n}_${mode}.procesos_antes.txt" || true
     ( while true; do echo "$(date +%T) $(cut -d' ' -f1-3 /proc/loadavg)"; sleep 30; done ) > "$S/${n}_${mode}.carga.txt" &
