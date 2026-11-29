@@ -20,9 +20,9 @@ Se construyen dos implementaciones y se comparan experimentalmente: un **monolit
 ```
 src/
   analitica-r7/              Núcleo analítico R7 (Java 17 + Maven), compartido por ambas implementaciones
-  monolito-base/             Implementación monolítica (pendiente)
-  arquitectura-distribuida/  Implementación distribuida (pendiente)
-  simulador-ami/             Simuladores de dispositivos AMI (pendiente)
+  monolito-base/             Implementación monolítica (base: recepción HTTP y entrada de R7)
+  arquitectura-distribuida/  Implementación distribuida (estructura base y topología RabbitMQ)
+  simulador-ami/             Simulador de dispositivos AMI (primera versión)
 docs/
   arquitectura/              Deployment, casos de uso y decisiones arquitectónicas (Persona 1, borrador)
   r7/                        Análisis del dataset, diseño analítico, formato de datos e integración de R7
@@ -41,7 +41,8 @@ scripts/r7/                  Inspección del dataset, ejecución en el servidor,
 | Análisis anual secuencial (monolito) | Ejecutado y validado: [`resultados/r7/anual_2025`](resultados/r7/anual_2025) |
 | Histórico partido por mes (lógica del distribuido) | Implementado y validado: [`resultados/r7/anual_2025_por_mes`](resultados/r7/anual_2025_por_mes). Falta el transporte por RabbitMQ |
 | Deployment distribuido | Borrador: [`docs/arquitectura/deployment`](docs/arquitectura/deployment) |
-| Monolito, distribuido y simulador | Pendientes: ver [`docs/coordinacion/PENDIENTES_EQUIPO.md`](docs/coordinacion/PENDIENTES_EQUIPO.md) |
+| Monolito y simulador | Primera versión de Persona 3: [`src/monolito-base`](src/monolito-base), [`src/simulador-ami`](src/simulador-ami). Falta medir R7 dentro del monolito |
+| Distribuido | Estructura base y topología RabbitMQ: [`src/arquitectura-distribuida`](src/arquitectura-distribuida). Faltan los adaptadores |
 
 **Lo que falta y de quién depende:** [`docs/coordinacion/PENDIENTES_EQUIPO.md`](docs/coordinacion/PENDIENTES_EQUIPO.md).
 
