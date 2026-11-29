@@ -1,0 +1,6 @@
+USER     %CPU %MEM     ELAPSED COMMAND
+swarch    500  0.0       00:00 ps
+dhcpcd   26.8  0.2       00:31 java
+dnsmasq  12.8  0.3       00:37 java
+dnsmasq  12.6  0.2       00:37 java
+dnsmasq  11.6  0.2       00:37 java

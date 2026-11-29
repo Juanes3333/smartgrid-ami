@@ -1,0 +1,20 @@
+[2026-11-29T17:08:18-05:00] hay una corrida nuestra en curso; espero a que termine
+[2026-11-29T17:12:23-05:00] serie anterior detenida (y su registro de carga)
+[2026-11-29T17:12:23-05:00] log r7_run_20261129_170336.log guardado en qaw06_monolito/2_mono
+[2026-11-29T17:12:24-05:00] Network ami-r7_default Creating
+[2026-11-29T17:12:25-05:00] Network ami-r7_default Created
+[2026-11-29T17:12:25-05:00] Container ami-r7-rabbitmq Creating
+[2026-11-29T17:12:25-05:00] Container ami-r7-historical-db Creating
+[2026-11-29T17:12:29-05:00] Container ami-r7-historical-db Created
+[2026-11-29T17:12:30-05:00] Container ami-r7-rabbitmq Created
+[2026-11-29T17:12:30-05:00] Container ami-r7-rabbitmq Starting
+[2026-11-29T17:12:30-05:00] Container ami-r7-historical-db Starting
+[2026-11-29T17:12:32-05:00] Container ami-r7-rabbitmq Started
+[2026-11-29T17:12:34-05:00] Container ami-r7-historical-db Started
+[2026-11-29T17:13:07-05:00] stack ami-r7 arriba: name AnalyticsTaskQueue AnalyticsResultQueue TelemetryQueue FieldReportQueue CriticalEventQueue DeadLetterQueue
+[2026-11-29T17:13:07-05:00] corrida 1 (dist1), carga 1 min = 2.29
+[2026-11-29T17:21:32-05:00] corrida 1 (dist1) terminada rc=0, 486586 ms, carga máx. 2.71, limpia=sí
+[2026-11-29T17:21:32-05:00] corrida 2 (dist2), carga 1 min = 2.71
+[2026-11-29T17:29:07-05:00] corrida 2 (dist2) terminada rc=0, 423238 ms, carga máx. 8.47, limpia=no
+[2026-11-29T17:31:37-05:00] corrida 3 (mono), carga 1 min = 2.58
+[2026-11-29T17:53:04-05:00] corrida 3 (mono) terminada rc=0, 1276274 ms, carga máx. 38.32, limpia=no

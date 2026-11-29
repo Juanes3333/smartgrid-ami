@@ -1,0 +1,71 @@
+fecha=2026-11-29T18:11:23-05:00 host=205m05 usuario=swarch
+jar=energy-analysis-service.jar sha256=5e2fea0ecd6bb962f215b35c5685f6acf7314377c9524e2f7d3083eeb6cbe84d
+jar=energy-analysis-worker.jar sha256=27bc57e398ac9e7227915c791ae14e30aee7e686eea5f546a3075ca95e327982
+workers=2 cpus_por_worker=1.00 mem_por_worker=2048m (presupuesto total 2 CPU, 4096 MB)
+imagen=eclipse-temurin:17-jre sha256:541b08fc7f494edf14e436ff6bfb55767e4a115c87bfc547b8c5de957b58737f
+config=/home/swarch/persona2_r7/qaw06_distribuido/4_dist2.properties
+----- config -----
+# Configuración REAL del análisis R7 para el dataset en 205m05 (verificada 2026-11-25 por inspección).
+# Ver docs/DATASET_ANALYSIS.md. Ejecutar desde ~/persona2_r7 en 205m05.
+
+readings.paths=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/telemetria_ami_piloto.csv
+readings.delimiter=,
+readings.header=true
+readings.column.device=meter_id
+readings.column.timestamp=timestamp
+readings.column.energy=energia_acumulada_kwh
+readings.energy.unit=KWH
+readings.energy.semantics=CUMULATIVE
+readings.counter.decrease=SKIP_INTERVAL
+# "2025-01-01 00:00:00" sin zona: se interpreta literalmente (UTC = sin conversión).
+readings.timestamp.format=ISO
+time.zone=UTC
+# Muestreo nominal 30 s; se reportan huecos > 5 min.
+readings.maxGap=PT5M
+readings.maxRows=0
+
+topology.relations=smart,macro,trafo
+topology.smart.file=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/medidores.csv
+topology.smart.kind=METER_TO_TRANSFORMER
+topology.smart.column.child=meter_id
+topology.smart.column.parent=transformer_id
+topology.macro.file=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/transformadores.csv
+topology.macro.kind=MACRO_TO_TRANSFORMER
+topology.macro.column.child=macromedidor_id
+topology.macro.column.parent=transformer_id
+topology.trafo.file=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/transformadores.csv
+topology.trafo.kind=TRANSFORMER_TO_CIRCUIT
+topology.trafo.column.child=transformer_id
+topology.trafo.column.parent=circuit_id
+
+analysis.months=
+# PENDIENTE decisión del equipo/profesor: vacío = solo ranking.
+criticality.thresholdPct=
+criticality.minConsecutiveMonths=1
+
+output.dir=/home/swarch/persona2_r7/qaw06_distribuido/4_dist2
+progress.everyRows=50000000
+------------------
+carga antes:  18:11:23 up 2 days, 10:02, 20 users,  load average: 10.12, 10.81, 13.31
+ Container ami-r7-rabbitmq Running 
+ Container ami-r7-historical-db Running 
+ Container ami-r7-energy-analysis-worker-2 Creating 
+ Container ami-r7-energy-analysis-worker-1 Creating 
+ Container ami-r7-energy-analysis-service-1 Creating 
+ Container ami-r7-energy-analysis-worker-1 Created 
+ Container ami-r7-energy-analysis-worker-2 Created 
+ Container ami-r7-energy-analysis-service-1 Created 
+ Container ami-r7-historical-db Waiting 
+ Container ami-r7-rabbitmq Waiting 
+ Container ami-r7-historical-db Healthy 
+ Container ami-r7-rabbitmq Healthy 
+ Container ami-r7-energy-analysis-service-1 Starting 
+ Container ami-r7-energy-analysis-worker-1 Starting 
+ Container ami-r7-energy-analysis-service-1 Started 
+ Container ami-r7-energy-analysis-worker-1 Started 
+ Container ami-r7-energy-analysis-worker-2 Starting 
+ Container ami-r7-energy-analysis-worker-2 Started 
+solicitud: {"analysisId":"1f2fcaa1-25df-44c0-9272-f2603916bedb","status":"QUEUED"}
+estado final: {"analysisId":"1f2fcaa1-25df-44c0-9272-f2603916bedb","status":"COMPLETED","completedTasks":12,"totalTasks":12}
+carga después:  18:20:33 up 2 days, 10:11, 19 users,  load average: 11.39, 11.68, 12.63
+Log: r7_dist_20261129_181123.log

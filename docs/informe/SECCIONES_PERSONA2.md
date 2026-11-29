@@ -171,6 +171,19 @@ Al decidirlo, se completa esta subsección con el criterio elegido y la lista de
 | Equivalencia de resultados | Se comparan con `cmp` los 4 CSV de cada corrida contra la corrida secuencial de control. La tolerancia de QAW-06 es de 0,01 kWh y 0,01 pp |
 | Resumen | `scripts/r7/summarize_qaw06.sh`: mediana, mínimo y máximo por versión, solo con corridas limpias. Evidencia completa en `resultados/r7/qaw06_madrugada/` |
 
+**Comparación monolito vs. distribuido (tarde del 2026-11-29).** Mismo servidor, mismo dataset y misma configuración (`r7-205m05.properties`):
+
+| Elemento | Monolito | Distribuido |
+|---|---|---|
+| Ejecución | `MonolithMain r7 <config>` (`src/monolito-base`): un proceso, secuencial, sin colas, con `nice`/`ionice` y `/usr/bin/time -v` | `docker/compose.r7.yml`: RabbitMQ 3.13 (topología `rabbitmq-definitions.json`), PostgreSQL 16 (`monthly_balance`), `energy-analysis-service` y N contenedores `energy-analysis-worker`. El análisis se pide por HTTP (`POST /api/analyses`) y se espera a `COMPLETED` |
+| Partición | — | 12 tareas por mes, una por mensaje; los workers compiten por la cola con prefetch 1 |
+| Recursos | Sin límite (usa ~1 núcleo) | Presupuesto total fijo de **2 CPU y 4 GB** repartido entre los workers (DP-11, valor provisional): 1 worker = 2 CPU/4 GB; 2 workers = 1 CPU/2 GB cada uno |
+| Tiempo medido | `time.totalMs` del proceso: lectura de topología + análisis + escritura | `time.totalMs` del servicio: desde la solicitud hasta escribir los resultados (planificación, publicación, procesamiento en los workers, unión, balance y escritura) |
+| CPU | CPU del proceso | CPU del servicio + CPU de cada worker (la reporta cada worker al terminar) |
+| Orden | Alternado con el distribuido (`scripts/r7/serie_intercalada.sh`), nunca dos corridas a la vez | |
+| Corrida limpia | La carga de 1 min registrada cada 30 s nunca llegó a 6 | |
+| Evidencia | `resultados/r7/qaw06_comparativa/` | |
+
 **Riesgo para la meta de QAW-06 (reducir 20 % la mediana).** La corrida secuencial ya lee el disco a unos 102 MB/s, con el 97 % de un núcleo ocupado.
 - **Por qué es un riesgo.** Ese ritmo está cerca de lo que suele sostener un disco mecánico en lectura secuencial. Varios workers leyendo meses distintos del mismo disco obligan al cabezal a saltar entre zonas del archivo, así que pueden no acelerar o incluso hacer más lento el análisis.
 - **Qué falta para concluir.** Solo se sabrá midiéndolo con el número de workers que se acuerde (issue #12). El resultado debe reportarse tal como salga, aunque no se cumpla la meta.
@@ -186,20 +199,17 @@ Al decidirlo, se completa esta subsección con el criterio elegido y la lista de
 | Secuencial vs. `balance_mensual_referencia.csv` (960 filas) | Máx. 0,51 kWh y 0,0061 pp; 960/960 dentro de 0,01 pp |
 | Partido por mes (12 tareas) vs. secuencial | **Idéntico byte a byte** en los 4 CSV de resultados: 0 kWh y 0 pp de diferencia |
 | Las 9 corridas de la serie del 2026-11-29 (5 secuenciales y 4 partidas por mes), entre sí y frente a `resultados/r7/anual_2025/` | **Idénticas byte a byte** (`cmp`), incluida la corrida descartada por carga |
-| Distribuido con RabbitMQ vs. secuencial | ⟨PENDIENTE: issue #21⟩ |
+| Monolito (`MonolithMain r7`) y distribuido (RabbitMQ, 1 y 2 workers), 7 corridas del 2026-11-29 por la tarde, frente a la serie de la madrugada | **Idénticos byte a byte** en los 4 CSV, incluidas las corridas contaminadas por carga |
 
 ### Tiempo y recursos
 
-| Versión | Corridas | Mediana total | Mín.–máx. | CPU del proceso | Heap pico | RSS máx. |
-|---|---|---|---|---|---|---|
 Medianas de las corridas limpias (`resultados/r7/qaw06_madrugada/resumen_modos.csv`):
 
 | Versión | Corridas limpias | Mediana total | Mín.–máx. | CPU del proceso (mediana) | Heap pico | RSS máx. (mediana) |
 |---|---|---|---|---|---|---|
 | Secuencial (lógica R7, un proceso) | 4 (3 exigidas + 1) | **480,4 s** (8 min 0 s) | 458,3–513,8 s | 445,1 s | 327–328 MB | 395 MB |
 | Partido por mes, 12 tareas en serie en un proceso (no distribuido) | 4 (3 exigidas + 1) | **483,8 s** (8 min 4 s) | 454,5–509,9 s | 442,3 s | 331 MB | 403,5 MB |
-| Monolito integrado (R7 dentro de `src/monolito-base`) | 0 de 3 | ⟨PENDIENTE: issue #19⟩ | | | | |
-| Distribuido (N workers con RabbitMQ) | 0 de 3 | ⟨PENDIENTE: issue #21⟩ | | | | |
+| Monolito y distribuido | Ver la comparación de la tarde, más abajo | | | | | |
 
 Corridas de la serie del 2026-11-29 (todas con Java 17.0.21.1):
 
@@ -225,3 +235,33 @@ Las corridas anteriores (secuencial del 2026-11-25: 461,8 s; partida por mes del
   - Por eso conviene comparar medianas y rangos, no una sola corrida.
 - Cada tarea mensual tardó entre 35,2 s y 42,5 s. Con N workers en paralelo, el mejor caso teórico sería de unos 484 s / N, más el costo de transmitir los resultados. Ese costo es pequeño, porque cada resultado tiene unos 720 dispositivos, no las lecturas.
 - Este es solo un límite teórico, **no un resultado**. El disco compartido (§5.2) puede impedir que se alcance.
+
+### Monolito vs. distribuido (2026-11-29, 16:54–18:20)
+
+Las corridas se hicieron de tarde, con el servidor compartido muy usado por otros equipos. En particular, uno de ellos cargó la telemetría completa a su PostgreSQL (lectura de los 44 GB con `awk` y `COPY`) entre las ~17:30 y las 18:20. Por eso varias corridas superaron el umbral de carga y se reportan como **contaminadas**: sus tiempos no se usan para concluir, aunque sus resultados son correctos.
+
+| # | Hora | Versión | Total | CPU total | Heap pico | Carga máx. | ¿Limpia? |
+|---|---|---|---|---|---|---|---|
+| 1 | 16:54 | Monolito | 574,1 s | 471,7 s | 328 MB (RSS 395 MB) | 4,87 | Sí |
+| 2 | 17:03 | Monolito | 521,2 s | 456,5 s | 328 MB (RSS 396 MB) | 3,23 | Sí |
+| 3 | 17:13 | Distribuido, 1 worker (2 CPU) | 486,6 s | 476,9 s (servicio 3,3 + worker 473,6) | worker 171 MB | 2,71 | Sí |
+| 4 | 17:21 | Distribuido, 2 workers (1 CPU c/u) | 423,2 s | 478,7 s (3,1 + 238,1 + 237,6) | worker 26 MB | 8,47 | No |
+| 5 | 17:31 | Monolito | 1 276,3 s | 481,9 s | 327 MB (RSS 391 MB) | 38,32 | No: coincidió con la carga masiva de otro equipo |
+| 6 | 18:02 | Distribuido, 2 workers | 499,2 s | 491,3 s (3,1 + 247,1 + 241,2) | worker 26 MB | 12,89 | No |
+| 7 | 18:11 | Distribuido, 2 workers | 501,3 s | 491,5 s (2,7 + 243,3 + 245,4) | worker 26 MB | 14,54 | No |
+
+Por decisión del equipo, por la hora de entrega, las corridas 6 y 7 se lanzaron sin esperar a que bajara la carga.
+
+| Versión | Corridas (limpias) | Mediana total (limpias) | Mediana total (todas) | CPU total (mediana) |
+|---|---|---|---|---|
+| Secuencial, madrugada (referencia en condiciones limpias) | 4 (4) | 480,4 s | 480,4 s | 445,1 s |
+| Monolito | 3 (2) | 547,6 s (521,2–574,1) | 574,1 s | 471,7 s |
+| Distribuido, 1 worker | 1 (1) | 486,6 s | 486,6 s | 476,9 s |
+| Distribuido, 2 workers | 3 (0) | — | 499,2 s (423,2–501,3) | 491,3 s |
+
+**Lo que muestran:**
+- **El resultado es el mismo en las dos arquitecturas.** Las 7 corridas, incluidas las contaminadas, dan archivos idénticos byte a byte al secuencial validado contra la referencia del profesor. La partición por mes, el transporte por RabbitMQ (JSON con `double` completo) y la unión en el agregador no alteran el cálculo.
+- **El distribuido no agrega costo de cómputo apreciable.** La CPU total es casi la misma en todas las versiones (456–491 s). El servicio coordinador gasta ~3 s, y la mensajería (12 tareas de ~200 B y 12 resultados de ~110 KB) es despreciable frente a leer 44 GB.
+- **Con 1 worker, el distribuido tarda lo mismo que el procesamiento en un proceso:** 486,6 s, frente a 480,4 s de la mediana secuencial de la madrugada (+1,3 %). Las corridas limpias del monolito de la tarde (521–574 s) fueron algo más lentas que su equivalente de la madrugada, con carga máxima de 3,2–4,9.
+- **Con 2 workers el trabajo se reparte bien, pero el tiempo no se reduce a la mitad.** Cada worker procesó 6 meses y ~240 s de CPU, es decir, la mitad del cómputo. Si el límite fuera la CPU, terminarían en ~245 s. En cambio, tardaron 423–501 s: los dos workers leen tramos distintos del mismo disco mecánico y compiten entre sí (y con los otros equipos) por él. La mejor corrida con 2 workers (423 s, con carga 8,5) fue 13 % más rápida que la de 1 worker limpia, pero ninguna de 2 workers fue limpia, así que **no se puede afirmar una aceleración** con estos datos.
+- **Conclusión para QAW-06:** con el dataset en un solo disco mecánico compartido, el histórico está limitado por la lectura de disco (~100 MB/s), no por la CPU. Agregar workers en la misma máquina no cumple por sí solo la meta de reducir 20 % la mediana. Para escalar hace falta repartir también los datos entre discos o nodos, como prevé la arquitectura objetivo con el `HistoricalDataNode` particionado por mes. Lo que sí queda demostrado es que la arquitectura distribuida reparte el cálculo, se mantiene correcta y su sobrecosto es despreciable.

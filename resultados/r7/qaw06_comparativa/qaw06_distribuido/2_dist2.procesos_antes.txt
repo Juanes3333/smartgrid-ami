@@ -1,0 +1,6 @@
+USER     %CPU %MEM     ELAPSED COMMAND
+swarch    300  0.0       00:00 ps
+dhcpcd    4.7  0.7       31:59 java
+swarch    4.2  0.2       00:45 java
+dhcpcd    1.9  0.4       09:01 beam.smp
+200       1.5  1.4  2-09:10:47 java

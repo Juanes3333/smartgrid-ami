@@ -1,0 +1,93 @@
+fecha=2026-11-29T17:03:36-05:00 host=205m05 usuario=swarch
+jar=monolito-base.jar sha256=1232152e41c68a16ead505e95963272543ed3668ba03bca7c59dcb40c4aebe30
+jar=analitica-r7-final.jar sha256=0088ef14947769de6dae751b0ce8f00eed26a2ce3f2b80678eed3640bb8e7c8d
+config=qaw06_monolito/2_mono.properties
+----- config -----
+# Configuración REAL del análisis R7 para el dataset en 205m05 (verificada 2026-11-25 por inspección).
+# Ver docs/DATASET_ANALYSIS.md. Ejecutar desde ~/persona2_r7 en 205m05.
+
+readings.paths=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/telemetria_ami_piloto.csv
+readings.delimiter=,
+readings.header=true
+readings.column.device=meter_id
+readings.column.timestamp=timestamp
+readings.column.energy=energia_acumulada_kwh
+readings.energy.unit=KWH
+readings.energy.semantics=CUMULATIVE
+readings.counter.decrease=SKIP_INTERVAL
+# "2025-01-01 00:00:00" sin zona: se interpreta literalmente (UTC = sin conversión).
+readings.timestamp.format=ISO
+time.zone=UTC
+# Muestreo nominal 30 s; se reportan huecos > 5 min.
+readings.maxGap=PT5M
+readings.maxRows=0
+
+topology.relations=smart,macro,trafo
+topology.smart.file=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/medidores.csv
+topology.smart.kind=METER_TO_TRANSFORMER
+topology.smart.column.child=meter_id
+topology.smart.column.parent=transformer_id
+topology.macro.file=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/transformadores.csv
+topology.macro.kind=MACRO_TO_TRANSFORMER
+topology.macro.column.child=macromedidor_id
+topology.macro.column.parent=transformer_id
+topology.trafo.file=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/transformadores.csv
+topology.trafo.kind=TRANSFORMER_TO_CIRCUIT
+topology.trafo.column.child=transformer_id
+topology.trafo.column.parent=circuit_id
+
+analysis.months=
+# PENDIENTE decisión del equipo/profesor: vacío = solo ranking.
+criticality.thresholdPct=
+criticality.minConsecutiveMonths=1
+
+output.dir=/home/swarch/persona2_r7/qaw06_monolito/2_mono
+progress.everyRows=50000000
+------------------
+carga antes:  17:03:36 up 2 days,  8:54, 16 users,  load average: 2.78, 3.65, 6.51
+comando: nice -n 10 ionice -c2 -n7 /usr/bin/time -v java -Xmx4g -cp monolito-base.jar:analitica-r7-final.jar co.edu.icesi.smartgrid.monolith.MonolithMain r7 qaw06_monolito/2_mono.properties
+[R7] 50,000,000 lecturas procesadas (35.1 s)
+[R7] 100,000,000 lecturas procesadas (72.9 s)
+[R7] 150,000,000 lecturas procesadas (110.0 s)
+[R7] 200,000,000 lecturas procesadas (144.1 s)
+[R7] 250,000,000 lecturas procesadas (178.7 s)
+[R7] 300,000,000 lecturas procesadas (213.1 s)
+[R7] 350,000,000 lecturas procesadas (247.1 s)
+[R7] 400,000,000 lecturas procesadas (281.4 s)
+[R7] 450,000,000 lecturas procesadas (318.1 s)
+[R7] 500,000,000 lecturas procesadas (351.9 s)
+[R7] 550,000,000 lecturas procesadas (382.2 s)
+[R7] 600,000,000 lecturas procesadas (413.6 s)
+[R7] 650,000,000 lecturas procesadas (444.4 s)
+[R7] 700,000,000 lecturas procesadas (479.3 s)
+[R7] 750,000,000 lecturas procesadas (515.4 s)
+[R7] Archivos: 1 | filas: 756,864,000 | lecturas aceptadas: 756,864,000 | dispositivos: 720
+[R7] Transformadores: 80 | circuitos: 4 | meses: [2025-01, 2025-02, 2025-03, 2025-04, 2025-05, 2025-06, 2025-07, 2025-08, 2025-09, 2025-10, 2025-11, 2025-12]
+[R7] Tiempo procesamiento: 520.95 s | total: 521.19 s | heap pico: 328.5 MB
+[R7] Resultados en /home/swarch/persona2_r7/qaw06_monolito/2_mono
+R7: 960 balances por transformador
+	Command being timed: "java -Xmx4g -cp monolito-base.jar:analitica-r7-final.jar co.edu.icesi.smartgrid.monolith.MonolithMain r7 qaw06_monolito/2_mono.properties"
+	User time (seconds): 443.07
+	System time (seconds): 13.70
+	Percent of CPU this job got: 87%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 8:42.13
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 405264
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 9
+	Minor (reclaiming a frame) page faults: 105869
+	Voluntary context switches: 144722
+	Involuntary context switches: 17241
+	Swaps: 0
+	File system inputs: 86322792
+	File system outputs: 2824
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+carga después:  17:12:18 up 2 days,  9:03, 17 users,  load average: 2.64, 2.72, 4.81
+Log: r7_run_20261129_170336.log

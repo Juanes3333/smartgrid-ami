@@ -1,0 +1,7 @@
+[2026-11-29T16:52:38-05:00] esperando hasta 2026-11-29T16:53:00-05:00
+[2026-11-29T16:53:00-05:00] franja 1 (16:53): mono
+[2026-11-29T16:54:00-05:00] corrida 1 (mono), carga 1 min = 2.90
+[2026-11-29T17:03:35-05:00] corrida 1 terminada (carga máx. durante: 4.87)
+[2026-11-29T17:03:35-05:00] franja 1: par limpio; pares limpios = 1
+[2026-11-29T17:03:35-05:00] franja 2 (17:02): mono
+[2026-11-29T17:03:35-05:00] corrida 2 (mono), carga 1 min = 2.78

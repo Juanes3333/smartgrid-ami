@@ -1,0 +1,19 @@
+[2026-11-29T18:00:55-05:00] Network ami-r7_default Creating
+[2026-11-29T18:00:57-05:00] Network ami-r7_default Created
+[2026-11-29T18:00:57-05:00] Container fc00f5c68472_ami-r7-rabbitmq Recreate
+[2026-11-29T18:00:57-05:00] Container a74f0289f3e0_ami-r7-historical-db Recreate
+[2026-11-29T18:01:12-05:00] Container fc00f5c68472_ami-r7-rabbitmq Recreated
+[2026-11-29T18:01:12-05:00] Container a74f0289f3e0_ami-r7-historical-db Recreated
+[2026-11-29T18:01:12-05:00] Container ami-r7-historical-db Starting
+[2026-11-29T18:01:12-05:00] Container ami-r7-rabbitmq Starting
+[2026-11-29T18:01:17-05:00] Container ami-r7-rabbitmq Started
+[2026-11-29T18:01:20-05:00] Container ami-r7-historical-db Started
+[2026-11-29T18:02:31-05:00] stack ami-r7 arriba: name AnalyticsTaskQueue AnalyticsResultQueue TelemetryQueue FieldReportQueue CriticalEventQueue DeadLetterQueue
+[2026-11-29T18:02:31-05:00] carga 6.62 tras 0 s de espera: se corre igual
+[2026-11-29T18:02:31-05:00] corrida 3 (dist2), carga 1 min = 6.62
+[2026-11-29T18:11:23-05:00] corrida 3 (dist2) terminada rc=0, 499245 ms, carga máx. 12.89, limpia=no
+[2026-11-29T18:11:23-05:00] carga 10.12 tras 0 s de espera: se corre igual
+[2026-11-29T18:11:23-05:00] corrida 4 (dist2), carga 1 min = 10.12
+[2026-11-29T18:20:33-05:00] corrida 4 (dist2) terminada rc=0, 501317 ms, carga máx. 14.54, limpia=no
+[2026-11-29T18:20:34-05:00] serie intercalada completa: limpias mono=2 dist1=1 dist2=0
+[2026-11-29T18:21:09-05:00] stack ami-r7 detenido

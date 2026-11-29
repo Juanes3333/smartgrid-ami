@@ -43,9 +43,9 @@
 
 | Cuando llegue | Haré |
 |---|---|
-| 3.1 | Integrar R7 en el monolito y medir 3 corridas, como pide QAW-06; pasarle a Persona 1 cómo queda R7 dentro del monolito, por si hace su diagrama (opcional) |
-| 3.3 y 3.4 | Adaptador RabbitMQ para `EnergyAnalysisWorker` y `ResultAggregator` |
-| 3.5 | Desplegar los workers y medir el distribuido con 3 corridas |
+| 3.1 | ~~Integrar R7 en el monolito y medir~~ **Hecho (2026-11-29):** `MonolithMain r7`, 3 corridas (`resultados/r7/qaw06_comparativa/`) |
+| 3.3 y 3.4 | ~~Adaptador RabbitMQ~~ **Hecho (2026-11-29):** coordinador, workers, agregador, `monthly_balance` en PostgreSQL y API HTTP en contenedores |
+| 3.5 | ~~Medir el distribuido~~ **Hecho (2026-11-29):** 1 worker (1 corrida) y 2 workers (3 corridas, contaminadas por carga de otros equipos) |
 | E.1 y E.2 | Configurar el umbral y regenerar los resúmenes, sin cambiar código |
 | — | Hecho: secciones del informe §5.1, §5.2 (histórico) y §5.4 (R7) en `docs/informe/SECCIONES_PERSONA2.md`; serie QAW-06 del histórico solo (secuencial vs. partido por mes) hecha el 2026-11-29: 4 corridas limpias por versión, medianas de 480,4 s y 483,8 s, resultados idénticos (`resultados/r7/qaw06_madrugada/`) |
 
