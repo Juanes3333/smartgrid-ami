@@ -33,7 +33,10 @@ services:
       - ${R7_DIST_DIR:-.}/rabbitmq-definitions.json:/etc/rabbitmq/ami-definitions.json:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
-      interval: 5s
+      # Cada chequeo arranca una VM de Erlang (~1 s de CPU): cada 5 s pesaba en el servidor compartido.
+      start_period: 10s
+      start_interval: 3s
+      interval: 60s
       timeout: 10s
       retries: 24
     cpus: 1
