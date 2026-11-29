@@ -22,7 +22,7 @@ src/
   analitica-r7/              Núcleo analítico R7 (Java 17 + Maven), compartido por ambas implementaciones
   monolito-base/             Monolito: recepción HTTP de datagramas, PostgreSQL, consola del COD y análisis R7 secuencial
   arquitectura-distribuida/  Distribuido: topología RabbitMQ, corredor analítico R7 (coordinador, workers, agregador,
-                             repositorio de balances y API) y contenedores (docker/compose.r7.yml)
+                             repositorio de balances y API), ingesta operativa (operational/) y contenedores (docker/)
   simulador-ami/             Simulador concurrente de dispositivos AMI
 docs/
   arquitectura/              Deployment, casos de uso y decisiones arquitectónicas
@@ -42,7 +42,8 @@ scripts/r7/                  Ejecución en 205m05, series de mediciones, resumen
 | R7 en el monolito | `MonolithMain r7 <config>`: secuencial, un proceso, sin colas. Medido en 205m05 |
 | R7 en el distribuido | Coordinator-Worker por mes sobre RabbitMQ, contenedores, balance en PostgreSQL y API HTTP. Medido en 205m05 con 1 y 2 workers |
 | Consola del COD | En el monolito: mapa de Cali, estado por circuito y transformador en tiempo real, eventos, inicio de sesión y operadores con zona asignada |
-| Tiempo real distribuido (gateway, workers operativos, notificación) | En construcción (Persona 3) |
+| Tiempo real distribuido | Persona 3: `TelemetryGateway`, `DatagramValidator`, `MessageRouter`, `EventPublisher`, workers operativos con Strategy, persistencia e idempotencia (`src/arquitectura-distribuida/operational`, `docker/compose.operational.yml`, `scripts/operational/`). Falta validarlo en 205m05 |
+| Simuladores | `sm-sim.jar`, `mm-sim.jar` y `ft-sim.jar`, cada uno con `TelemetrySender` y su `pending.journal` |
 
 **Lo que falta y de quién depende:** [`docs/coordinacion/PENDIENTES_EQUIPO.md`](docs/coordinacion/PENDIENTES_EQUIPO.md).
 

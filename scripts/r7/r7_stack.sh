@@ -7,7 +7,7 @@
 # Uso: DIST_DIR=<carpeta con compose.r7.yml, jars y rabbitmq-definitions.json> \
 #        bash r7_stack.sh up|down|status
 # 'up' requiere AMI_RABBIT_USER, AMI_RABBIT_PASSWORD y AMI_HISTDB_PASSWORD en el
-# entorno (nunca en archivos). 'down' borra los contenedores y sus datos.
+# entorno (nunca en archivos). 'down' borra solo los contenedores del R7 (y RabbitMQ si nadie más lo usa).
 # =============================================================================
 set -euo pipefail
 DIST="$(cd "${DIST_DIR:?Falta DIST_DIR}" && pwd)"
@@ -37,7 +37,15 @@ case "${1:-}" in
     echo "stack ami-r7 arriba: $(docker exec -u rabbitmq ami-r7-rabbitmq rabbitmqctl -q list_queues name | tr '\n' ' ')"
     ;;
   down)
-    "${COMPOSE[@]}" down -v --remove-orphans
+    # Solo lo del corredor R7. El proyecto ami-r7 lo comparte compose.operational.yml (Persona 3):
+    # nunca 'down -v --remove-orphans', que borraría sus contenedores y su BD operativa.
+    OURS=(energy-analysis-service energy-analysis-worker historical-db)
+    others=$(docker ps -a --filter label=com.docker.compose.project=ami-r7 --format '{{.Label "com.docker.compose.service"}}' \
+      | grep -v -x -E 'rabbitmq|historical-db|energy-analysis-service|energy-analysis-worker' | sort -u | tr '\n' ' ')
+    if [ -z "$others" ]; then OURS+=(rabbitmq); else echo "RabbitMQ sigue arriba: lo usan $others"; fi
+    "${COMPOSE[@]}" stop "${OURS[@]}" >/dev/null 2>&1 || true
+    "${COMPOSE[@]}" rm -f "${OURS[@]}" >/dev/null 2>&1 || true
+    echo "detenido: ${OURS[*]}"
     ;;
   status)
     "${COMPOSE[@]}" ps
