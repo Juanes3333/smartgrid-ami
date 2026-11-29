@@ -1,0 +1,8 @@
+meter_id,transformer_id,circuit_id,device_type
+MAC1,T1,C1,MACRO
+m1,T1,C1,SMART
+m2,T1,C1,SMART
+MAC2,T2,C1,MACRO
+m3,T2,C1,SMART
+MAC3,T3,C2,MACRO
+m4,T3,C2,SMART

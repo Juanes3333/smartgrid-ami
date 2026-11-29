@@ -1,0 +1,21 @@
+# Compilación y salidas locales
+target/
+r7-output*/
+*.log
+__pycache__/
+
+# Nunca versionar datos del dataset anual (se procesa en 205m05)
+*.csv
+*.csv.gz
+!src/**/src/test/resources/**/*.csv
+!resultados/**/*.csv
+
+# Material de trabajo local que no forma parte de la entrega
+.claude/
+deploy/
+entrega_persona3/
+*.zip
+*.pdf
+*.docx
+*.vpp
+*.vpp.bak*

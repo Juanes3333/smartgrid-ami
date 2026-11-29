@@ -1,0 +1,193 @@
+@startuml SmartGrid_CUC_Refinado
+' CUC refinado Smart Grid AMI. Generado desde cuc2_modelo.py. No se pudo renderizar en esta sesión (sin PlantUML).
+' PlantUML reubica los elementos automáticamente: usa el .drawio o el .svg para la disposición visual.
+left to right direction
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultTextAlignment center
+skinparam usecase {
+ BackgroundColor #7ACFF5
+ BorderColor black
+}
+skinparam rectangle {
+ BackgroundColor #7ACFF5
+ BorderColor black
+}
+skinparam actor {
+ BackgroundColor #7ACFF5
+ BorderColor black
+}
+skinparam ArrowColor black
+actor "Smart Meter" as SM <<device>>
+actor "Macrometer" as MM <<device>>
+actor "Field Terminal" as FT <<device>>
+actor "Field Technician" as TEC
+actor "COD Operator Engineer" as OPE
+actor "Crew Dispatcher" as DIS
+actor "System Administrator" as ADM
+actor "External Consumer" as EXT
+actor "User" as USER <<abstract>>
+actor "Power Quality Engineer" as PQE
+rectangle "Smart Grid AMI System" {
+  rectangle "Telemetry Intake and Event Processing" as P_ING {
+    usecase I1 as "Receive AMI Datagram\n[R6 R12]\n--\nextension points\nevent code present"
+    usecase I2 as "Extract Datagram Fields\n[R12]"
+    usecase I4 as "Classify and Prioritize Event\n[R1]\n--\nextension points\npriority requires attention"
+    usecase I8 as "Notify Operators of Event\n[R1]"
+    usecase I5 as "Receive Field Crew Report\n[R1]\n--\nextension points\noperational event present\npriority requires attention"
+    usecase I6 as "Update Network Operational State\n[R4]"
+    usecase I6a as "Calculate Transformer State\n[R4]\n--\nextension points\ntransformer state changed"
+    usecase I6b as "Calculate Circuit State\n[R4]\n--\nextension points\ncircuit state changed"
+    usecase I7a as "Notify Transformer State Change\n[R4]"
+    usecase I7b as "Notify Circuit State Change\n[R4]"
+  }
+  rectangle "Field Reporting" as P_FLD {
+    usecase F3 as "Submit Crew Report\n[R1]"
+    usecase F1 as "Report Field Event\n[R1]"
+    usecase F2 as "Select Parameterized Event with Terminal Buttons\n[R1 R2]"
+  }
+  rectangle "Operational and Historical Storage" as P_STO {
+    rectangle "Operational Storage (OperationalDataNode)" as A_OP {
+      usecase ST3 as "Persist Transformer State\n[R4 R6]"
+      usecase ST1 as "Persist Telemetry Readings\n[R6]"
+      usecase ST4 as "Persist Circuit State\n[R4 R6]"
+      usecase ST2 as "Persist Classified Events\n[R1 R6]"
+      usecase ST5 as "Retrieve Current Operational State\n[R4]"
+      usecase ST7 as "Retrieve Network Location\n[R4]"
+      usecase ST8 as "Retrieve Operator Assignments\n[R8 R9]"
+      usecase ST10 as "Update Alert Status\n[R1 R15]"
+      usecase ST6 as "Retrieve Grid Topology\n[R7 R9]"
+      usecase ST9 as "Persist Operator Assignments\n[R8]"
+      usecase ST11 as "Persist Network Location\n[R4]"
+      usecase ST12 as "Retrieve Service Quality Indices\n[R14]"
+    }
+    rectangle "Historical Storage (HistoricalDataNode)" as A_HI {
+      usecase ST13 as "Retrieve Historical Measurements\n[R6 R7]"
+      usecase ST14 as "Persist Monthly Balance Results\n[R7]"
+      usecase ST15 as "Retrieve Monthly Balance Results\n[R7]"
+      usecase ST16 as "Retrieve Consumption History\n[R14]"
+    }
+  }
+  rectangle "COD Monitoring and Dispatch" as P_COD {
+    usecase C10 as "Receive Event Notification\n[R1]"
+    usecase C2 as "Show Transformer and Circuit State\n[R4]"
+    usecase C3 as "Show Network Location\n[R4]"
+    usecase C4 as "Restrict View to Assigned Zones\n[R9]"
+    usecase C8 as "Dispatch Crew to Event\n[R1]"
+    usecase C9 as "Register Event Normalization\n[R1]"
+    usecase C7 as "Browse Network Hierarchy\n[R9]"
+    usecase C5 as "Receive State Change Notification\n[R4]"
+    usecase C1 as "Visualize Network State on Map\n[R4]\n--\nextension points\nstate change received"
+    usecase C6 as "View Assigned Circuits and Meters\n[R9]"
+  }
+  rectangle "Administration" as P_ADM {
+    usecase A3 as "Assign Circuits and Zones to Operator\n[R8]"
+    usecase A5 as "Register Network Location\n[R4]"
+    usecase A2 as "Manage Users, Roles and Permissions\n[R3]"
+    usecase A4 as "Define Event Classification Rules\n[R1]"
+  }
+  rectangle "External Query API" as P_API {
+    usecase X1 as "Query Service Quality Indices\n[R14]"
+    usecase X2 as "Query Consumption Profile History\n[R14]"
+  }
+  rectangle "Access Control" as P_ACC {
+    usecase L3 as "Authenticate Credentials\n[R10]"
+    usecase L1 as "Log In\n[R10 R15]"
+    usecase L2 as "Log Out\n[R10 R15]"
+  }
+  rectangle "COD Identity Storage" as P_IDN {
+    usecase ID2 as "Retrieve Identity Data\n[R3 R10]"
+    usecase ID1 as "Persist Identity Data\n[R3 R10]"
+  }
+  rectangle "Energy Analytics" as P_ANA {
+    usecase E5 as "Compute Monthly Meter Consumption\n[R7]"
+    usecase E4 as "Estimate Monthly Balance and Non-Technical Losses\n[R7]"
+    usecase E3 as "Identify Critical Transformers and Circuits\n[R7]"
+    usecase E1 as "View Energy Balance and Losses\n[R7]\n--\nextension points\nranking requested"
+    usecase E6 as "Compute Monthly Macrometer Injection\n[R7]"
+    usecase E7 as "Compute Transformer Balance\n[R7]"
+    usecase E8 as "Compute Circuit Balance\n[R7]"
+    usecase E11 as "View Critical Elements Ranking\n[R7]"
+    usecase E9 as "Compute Non-Technical Loss Percentage\n[R7]"
+    usecase E10 as "Refresh Analytics with New Data\n[R11]"
+  }
+}
+SM -- I1
+MM -- I1
+FT -- F3
+TEC -- F1
+OPE -- C1
+OPE -- C6
+OPE -- C10
+DIS -- C1
+DIS -- C8
+DIS -- C9
+DIS -- C10
+PQE -- E1
+ADM -- A2
+ADM -- A3
+ADM -- A4
+ADM -- A5
+EXT -- X1
+EXT -- X2
+USER -- L1
+USER -- L2
+OPE --|> USER
+DIS --|> USER
+ADM --|> USER
+PQE --|> USER
+I1 .> I2 : <<include>>
+I1 .> I6 : <<include>>
+I1 .> ST1 : <<include>>
+I4 .> I1 : <<extend>>\n[event code present]
+I4 .> ST2 : <<include>>
+ST2 .> I5 : <<extend>>\n[operational event present]
+I8 .> I4 : <<extend>>\n[priority requires attention]
+I8 .> I5 : <<extend>>\n[priority requires attention]
+I6 .> I6a : <<include>>
+I6 .> I6b : <<include>>
+I6a .> ST3 : <<include>>
+I6b .> ST4 : <<include>>
+I7a .> I6a : <<extend>>\n[transformer state changed]
+I7b .> I6b : <<extend>>\n[circuit state changed]
+I7a .> C5 : <<include>>
+I7b .> C5 : <<include>>
+I8 .> C10 : <<include>>
+F1 .> F2 : <<include>>
+F1 .> F3 : <<include>>
+F3 .> I5 : <<include>>
+C1 .> C2 : <<include>>
+C1 .> C3 : <<include>>
+C1 .> C4 : <<include>>
+C5 .> C1 : <<extend>>\n[state change received]
+C6 .> C4 : <<include>>
+C6 .> C7 : <<include>>
+C2 .> ST5 : <<include>>
+C3 .> ST7 : <<include>>
+C4 .> ST8 : <<include>>
+C7 .> ST6 : <<include>>
+C8 .> ST10 : <<include>>
+C9 .> ST10 : <<include>>
+A3 .> ST9 : <<include>>
+A5 .> ST11 : <<include>>
+A2 .> ID1 : <<include>>
+X1 .> ST12 : <<include>>
+X2 .> ST16 : <<include>>
+L1 .> L3 : <<include>>
+L3 .> ID2 : <<include>>
+E10 .> E4 : <<include>>
+E4 .> E7 : <<include>>
+E4 .> E8 : <<include>>
+E4 .> E9 : <<include>>
+E4 .> E3 : <<include>>
+E4 .> ST14 : <<include>>
+E7 .> E5 : <<include>>
+E7 .> E6 : <<include>>
+E8 .> E7 : <<include>>
+E9 .> E7 : <<include>>
+E5 .> ST13 : <<include>>
+E6 .> ST13 : <<include>>
+E8 .> ST6 : <<include>>
+E1 .> ST15 : <<include>>
+E11 .> E1 : <<extend>>\n[ranking requested]
+@enduml
