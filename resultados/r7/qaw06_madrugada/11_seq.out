@@ -1,0 +1,91 @@
+fecha=2026-11-29T02:28:03-05:00 host=205m05 usuario=swarch
+jar=analitica-r7-part.jar sha256=b0af7e5f84c8ea08614f7f87c19430746b91b2ed3ac5e2918ef0cd3651f4e890
+config=qaw06_madrugada/11_seq.properties
+----- config -----
+# Configuración REAL del análisis R7 para el dataset en 205m05 (verificada 2026-11-25 por inspección).
+# Ver docs/DATASET_ANALYSIS.md. Ejecutar desde ~/persona2_r7 en 205m05.
+
+readings.paths=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/telemetria_ami_piloto.csv
+readings.delimiter=,
+readings.header=true
+readings.column.device=meter_id
+readings.column.timestamp=timestamp
+readings.column.energy=energia_acumulada_kwh
+readings.energy.unit=KWH
+readings.energy.semantics=CUMULATIVE
+readings.counter.decrease=SKIP_INTERVAL
+# "2025-01-01 00:00:00" sin zona: se interpreta literalmente (UTC = sin conversión).
+readings.timestamp.format=ISO
+time.zone=UTC
+# Muestreo nominal 30 s; se reportan huecos > 5 min.
+readings.maxGap=PT5M
+readings.maxRows=0
+
+topology.relations=smart,macro,trafo
+topology.smart.file=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/medidores.csv
+topology.smart.kind=METER_TO_TRANSFORMER
+topology.smart.column.child=meter_id
+topology.smart.column.parent=transformer_id
+topology.macro.file=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/transformadores.csv
+topology.macro.kind=MACRO_TO_TRANSFORMER
+topology.macro.column.child=macromedidor_id
+topology.macro.column.parent=transformer_id
+topology.trafo.file=/home/swarch/ingesoft_iv_proyecto_final_datos/dataset_anual_completo/transformadores.csv
+topology.trafo.kind=TRANSFORMER_TO_CIRCUIT
+topology.trafo.column.child=transformer_id
+topology.trafo.column.parent=circuit_id
+
+analysis.months=
+# PENDIENTE decisión del equipo/profesor: vacío = solo ranking.
+criticality.thresholdPct=
+criticality.minConsecutiveMonths=1
+
+output.dir=/home/swarch/persona2_r7/qaw06_madrugada/11_seq
+progress.everyRows=50000000
+------------------
+carga antes:  02:28:03 up 1 day, 18:19,  7 users,  load average: 2.56, 2.36, 2.19
+comando: nice -n 10 ionice -c2 -n7 /usr/bin/time -v java -Xmx4g -jar analitica-r7-part.jar qaw06_madrugada/11_seq.properties 
+[R7] 50,000,000 lecturas procesadas (35.7 s)
+[R7] 100,000,000 lecturas procesadas (68.8 s)
+[R7] 150,000,000 lecturas procesadas (102.5 s)
+[R7] 200,000,000 lecturas procesadas (136.8 s)
+[R7] 250,000,000 lecturas procesadas (171.8 s)
+[R7] 300,000,000 lecturas procesadas (204.9 s)
+[R7] 350,000,000 lecturas procesadas (237.4 s)
+[R7] 400,000,000 lecturas procesadas (267.0 s)
+[R7] 450,000,000 lecturas procesadas (301.2 s)
+[R7] 500,000,000 lecturas procesadas (334.3 s)
+[R7] 550,000,000 lecturas procesadas (369.4 s)
+[R7] 600,000,000 lecturas procesadas (402.9 s)
+[R7] 650,000,000 lecturas procesadas (439.7 s)
+[R7] 700,000,000 lecturas procesadas (473.3 s)
+[R7] 750,000,000 lecturas procesadas (508.0 s)
+[R7] Archivos: 1 | filas: 756,864,000 | lecturas aceptadas: 756,864,000 | dispositivos: 720
+[R7] Transformadores: 80 | circuitos: 4 | meses: [2025-01, 2025-02, 2025-03, 2025-04, 2025-05, 2025-06, 2025-07, 2025-08, 2025-09, 2025-10, 2025-11, 2025-12]
+[R7] Tiempo procesamiento: 513.45 s | total: 513.82 s | heap pico: 327.4 MB
+[R7] Resultados en /home/swarch/persona2_r7/qaw06_madrugada/11_seq
+	Command being timed: "java -Xmx4g -jar analitica-r7-part.jar qaw06_madrugada/11_seq.properties"
+	User time (seconds): 437.08
+	System time (seconds): 13.94
+	Percent of CPU this job got: 87%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 8:34.89
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 404576
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1
+	Minor (reclaiming a frame) page faults: 106619
+	Voluntary context switches: 137690
+	Involuntary context switches: 17108
+	Swaps: 0
+	File system inputs: 86287776
+	File system outputs: 2816
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+carga después:  02:36:38 up 1 day, 18:27,  7 users,  load average: 2.73, 2.66, 2.42
+Log: r7_run_20261129_022803.log

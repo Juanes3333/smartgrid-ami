@@ -47,6 +47,6 @@
 | 3.3 y 3.4 | Adaptador RabbitMQ para `EnergyAnalysisWorker` y `ResultAggregator` |
 | 3.5 | Desplegar los workers y medir el distribuido con 3 corridas |
 | E.1 y E.2 | Configurar el umbral y regenerar los resúmenes, sin cambiar código |
-| — | Hecho: secciones del informe §5.1, §5.2 (histórico) y §5.4 (R7) en `docs/informe/SECCIONES_PERSONA2.md`; serie QAW-06 (3 corridas por modo) en curso en 205m05 |
+| — | Hecho: secciones del informe §5.1, §5.2 (histórico) y §5.4 (R7) en `docs/informe/SECCIONES_PERSONA2.md`; serie QAW-06 del histórico solo (secuencial vs. partido por mes) hecha el 2026-11-29: 4 corridas limpias por versión, medianas de 480,4 s y 483,8 s, resultados idénticos (`resultados/r7/qaw06_madrugada/`) |
 
 Detalle de cada bloqueo: `docs/coordinacion/BLOCKERS_PERSONA2.md`.

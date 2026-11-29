@@ -1,0 +1,12 @@
+[2026-11-29T00:32:10-05:00] esperando hasta 2026-11-29T00:40:00-05:00
+[2026-11-29T00:40:55-05:00] franja 1 (00:40): seq month
+[2026-11-29T00:44:01-05:00] carga 17.04 >= 3 durante más de 180s; se salta la franja 1
+[2026-11-29T00:44:01-05:00] corrida 1 (seq) omitida: franja 1 saltada
+[2026-11-29T00:44:01-05:00] corrida 2 (month) omitida: franja 1 saltada
+[2026-11-29T00:44:01-05:00] esperando hasta 2026-11-29T01:00:00-05:00
+[2026-11-29T01:00:00-05:00] franja 2 (01:00): seq month
+[2026-11-29T01:00:00-05:00] corrida 3 (seq), carga 1 min = 0.18
+[2026-11-29T01:09:02-05:00] corrida 3 terminada (carga máx. durante: 4.03)
+[2026-11-29T01:09:02-05:00] carga 3.02 >= 3 durante más de 180s; se salta la franja 2
+[2026-11-29T01:09:02-05:00] corrida 4 (month) omitida: franja 2 saltada
+[2026-11-29T01:09:02-05:00] esperando hasta 2026-11-29T01:20:00-05:00

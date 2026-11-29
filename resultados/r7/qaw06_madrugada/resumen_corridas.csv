@@ -1,0 +1,10 @@
+corrida,modo,total_s,cpu_s,heap_pico_MB,rss_max_MB,carga_1min_antes,carga_max_durante,limpia,identico_al_control
+3_seq,seq,539.3,455.2,328,392,0.57,4.03,NO,si
+4_seq,seq,458.3,441.6,328,397,0.08,1.68,si,si
+5_month,month,485.6,452.4,331,401,1.23,2.36,si,si
+6_month,month,454.5,436.0,331,405,0.43,2.09,si,si
+7_seq,seq,460.5,443.0,328,395,1.56,2.12,si,si
+8_seq,seq,500.3,447.2,327,392,0.81,3.42,si,si
+9_month,month,509.9,445.9,331,403,2.74,3.31,si,si
+10_month,month,481.9,438.7,331,404,0.44,2.97,si,si
+11_seq,seq,513.8,450.7,327,395,2.56,3.22,si,si
