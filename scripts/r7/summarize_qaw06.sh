@@ -3,7 +3,8 @@
 # Resume la serie QAW-06 producida por run_qaw06_series.sh (en 205m05).
 # Por corrida: tiempo total, CPU del proceso, heap pico, RSS máximo, carga
 # antes de empezar y si sus 4 CSV de resultados son idénticos (cmp) a los de
-# la corrida de control (por defecto qaw06/1_seq). Al final, mediana, mínimo y
+# la corrida de control (por defecto qaw06/1_seq), y la carga máxima registrada
+# mientras corría (si existe <corrida>.carga.txt). Al final, mediana, mínimo y
 # máximo por modo.
 #
 # Uso: bash summarize_qaw06.sh [carpeta_serie] [carpeta_control]
@@ -14,7 +15,7 @@ FILES="transformer_monthly.csv circuit_monthly.csv transformer_summary.csv circu
 
 prop() { sed -n "s/^$2=//p" "$1/run_metadata.properties" | head -1; }
 
-printf "corrida,modo,total_s,cpu_s,heap_pico_MB,rss_max_MB,carga_1min_antes,identico_al_control\n"
+printf "corrida,modo,total_s,cpu_s,heap_pico_MB,rss_max_MB,carga_1min_antes,carga_max_durante,identico_al_control\n"
 for d in "$SERIE"/*_*/; do
   d="${d%/}"; [ -f "$d/run_metadata.properties" ] || continue
   name=$(basename "$d"); mode="${name#*_}"
@@ -25,10 +26,12 @@ for d in "$SERIE"/*_*/; do
     rss=$(sed -n 's/.*Maximum resident set size (kbytes): //p' "$log" | head -1)
     load=$(sed -n 's/.*carga antes:.*load average: \([0-9.,]*\),.*/\1/p' "$log" | head -1 | tr ',' '.')
   fi
+  cmax=""
+  [ -f "$d.carga.txt" ] && cmax=$(awk 'BEGIN{m=""} {if (m == "" || $2 + 0 > m + 0) m = $2} END{print m}' "$d.carga.txt")
   same="si"
   for f in $FILES; do cmp -s "$d/$f" "$CTRL/$f" || same="NO"; done
-  awk -v n="$name" -v m="$mode" -v t="$total" -v c="$cpu" -v h="$heap" -v r="$rss" -v l="$load" -v s="$same" 'BEGIN{
-    printf "%s,%s,%.1f,%.1f,%.0f,%s,%s,%s\n", n, m, t/1000, c/1000, h/1048576, (r==""?"":sprintf("%.0f", r/1024)), l, s }'
+  awk -v n="$name" -v m="$mode" -v t="$total" -v c="$cpu" -v h="$heap" -v r="$rss" -v l="$load" -v x="$cmax" -v s="$same" 'BEGIN{
+    printf "%s,%s,%.1f,%.1f,%.0f,%s,%s,%s,%s\n", n, m, t/1000, c/1000, h/1048576, (r==""?"":sprintf("%.0f", r/1024)), l, x, s }'
 done | tee "$SERIE/resumen_corridas.csv"
 
 echo
