@@ -6,8 +6,8 @@ Implementación distribuida refinada según el Deployment de [`docs/arquitectura
 
 - **`config/rabbitmq-definitions.json`:** exchange `AMIExchange` (direct, durable), seis colas durables con DLQ y sus routing keys. Importarlo solo en un broker o vhost de pruebas autorizado.
 - **`BrokerTopology`:** nombres compartidos de exchange, colas y routing keys.
-- **Paquete `analytics`:** `AnalysisTask` (tarea JSON propuesta), `AnalysisStatus` y `AnalysisCoordinatorPort` (inicio y consulta de un análisis, sin implementar).
-- **Dependencias:** `analitica-r7`, `com.rabbitmq:amqp-client` 5.22.0 y Jackson 2.18.3. Las versiones no están verificadas contra el broker real.
+- **Paquete `analytics`:** `AnalysisTask` (tarea JSON propuesta), `AnalysisStatus` y `AnalysisCoordinatorPort` (inicio y consulta de un análisis; lo implementa `AnalysisJobService`).
+- **Dependencias:** `analitica-r7`, `com.rabbitmq:amqp-client` 5.22.0, Jackson 2.18.3 y el driver de PostgreSQL 42.7.5. Probadas en 205m05 con RabbitMQ 3.13 y PostgreSQL 16.
 - **Configuración prevista:** `AMI_RABBIT_HOST`, `AMI_RABBIT_PORT`, `AMI_RABBIT_USER`, `AMI_RABBIT_PASSWORD` y `AMI_RABBIT_VHOST`. Las credenciales no se suben al repositorio.
 
 Compilar: `(cd ../analitica-r7 && mvn install) && mvn package`.
