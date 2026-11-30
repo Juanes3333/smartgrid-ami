@@ -1,0 +1,6 @@
+prefix=rel-bac0e9aecd4346768f7ff7bde6fa055c-
+expected=100
+outage_until_health_s=12
+recovery_observation_s=30
+alerts_at_deadline=100
+missing_at_deadline=0

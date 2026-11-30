@@ -42,7 +42,8 @@ scripts/r7/                  Ejecución en 205m05, series de mediciones, resumen
 | R7 en el monolito | `MonolithMain r7 <config>`: secuencial, un proceso, sin colas. Medido en 205m05 |
 | R7 en el distribuido | Coordinator-Worker por mes sobre RabbitMQ, contenedores, balance en PostgreSQL y API HTTP. Medido en 205m05 con 1 y 2 workers |
 | Consola del COD | En el monolito: mapa de Cali, estado por circuito y transformador en tiempo real, eventos, inicio de sesión y operadores con zona asignada |
-| Tiempo real distribuido | Persona 3: `TelemetryGateway`, `DatagramValidator`, `MessageRouter`, `EventPublisher`, workers operativos con Strategy, persistencia e idempotencia (`src/arquitectura-distribuida/operational`, `docker/compose.operational.yml`, `scripts/operational/`). Falta validarlo en 205m05 |
+| Tiempo real distribuido | `TelemetryGateway`, `DatagramValidator`, `MessageRouter`, `EventPublisher`, workers operativos con Strategy, persistencia e idempotencia (`src/arquitectura-distribuida/operational`, `docker/compose.operational.yml`). Probado de punta a punta en 205m05 (`resultados/operacional/`) |
+| Pruebas de carga y confiabilidad | Monolito vs. distribuido (1 y 2 workers) de 100 a 1 000 dg/s, y caída del gateway con alarmas `LAST_GASP` en el journal: [`resultados/operacional/`](resultados/operacional) |
 | Simuladores | `sm-sim.jar`, `mm-sim.jar` y `ft-sim.jar`, cada uno con `TelemetrySender` y su `pending.journal` |
 
 **Lo que falta y de quién depende:** [`docs/coordinacion/PENDIENTES_EQUIPO.md`](docs/coordinacion/PENDIENTES_EQUIPO.md).
@@ -54,6 +55,18 @@ Dataset: 756 864 000 lecturas de 720 dispositivos, una cada 30 s durante 2025. S
 - **Coincidencia con `balance_mensual_referencia.csv`:** 960/960 filas, con diferencia ≤ 0,01 pp. Todas las corridas (secuencial, partida por mes, monolito y distribuido) dan archivos **idénticos byte a byte**.
 - **Transformadores con mayores pérdidas** (% anual): T-102 18,95 %, T-412 17,63 %, T-115 15,94 %, T-308 15,48 % y T-205 9,06 %. El resto está entre 3,0 % y 3,64 %.
 - **Tiempos (monolito frente a distribuido):** ver [`docs/informe/SECCIONES_PERSONA2.md`](docs/informe/SECCIONES_PERSONA2.md) §5.4 y [`resultados/r7/`](resultados/r7).
+
+## Resultados del tiempo real
+
+Pruebas de carga en 205m05 (2026-11-29), con la misma telemetría y la persistencia observada en PostgreSQL ([`resultados/operacional/carga_2026-11-29/`](resultados/operacional/carga_2026-11-29), con gráficas):
+
+| Versión | Persistidos/s durante la carga | Latencia HTTP p95 | Aceptados no persistidos |
+|---|---|---|---|
+| Monolito | ~21–24 | 3,3–5,5 s | 0 |
+| Distribuido, 1 worker | ~56–84 | 1,1–1,6 s | 0 |
+| Distribuido, 2 workers | ~85–90 | 0,8–1,1 s | 0 |
+
+El distribuido procesa ~3,5–4 veces más que el monolito y escala al agregar workers. Ninguno alcanza los 1 000 dg/s de QAW-01: el límite es la confirmación a disco en un único disco mecánico compartido.
 
 ## Reproducir
 
@@ -101,7 +114,31 @@ export AMI_DB_PASSWORD=<secreto>                       # o 'memory' como argumen
 java -cp monolito-base.jar:analitica-r7-final.jar co.edu.icesi.smartgrid.monolith.MonolithMain
 ```
 
-Recibe datagramas en `http://127.0.0.1:8080/telemetry` y sirve la consola en `http://127.0.0.1:8081/`. Desde un portátil se abre con un túnel: `ssh -L 8081:127.0.0.1:8081 swarch@10.147.20.65` y luego `http://localhost:8081`. Para enviar datagramas: `java -cp simulador-ami-0.1.0-SNAPSHOT.jar co.edu.icesi.smartgrid.simulator.AmiSimulator http://127.0.0.1:8080/telemetry <rondas> <periodo_s> alarms`.
+Recibe datagramas en `http://127.0.0.1:8080/telemetry` (síncrono: 200 después del commit en PostgreSQL) y sirve la consola en `http://127.0.0.1:8081/`. Desde un portátil se abre con un túnel: `ssh -L 8081:127.0.0.1:8081 swarch@10.147.20.65` y luego `http://localhost:8081`. Para enviar datagramas: `java -cp simulador-ami-0.1.0-SNAPSHOT.jar co.edu.icesi.smartgrid.simulator.AmiSimulator http://127.0.0.1:8080/telemetry <rondas> <periodo_s> alarms`.
+
+### 6. Tiempo real distribuido
+
+Compilar `src/arquitectura-distribuida/operational` (`mvn package` → `operational.jar`) y los simuladores (`bash scripts/operational/build.sh`, que deja `sm-sim.jar`, `mm-sim.jar` y `ft-sim.jar`). En 205m05 esos jars van en `op/`.
+
+```bash
+export AMI_RABBIT_USER=ami_r7 AMI_RABBIT_PASSWORD=<secreto> AMI_HISTDB_PASSWORD=<secreto> AMI_OP_DB_PASSWORD=<secreto>
+export AMI_OP_DIST=$PWD/op DIST_DIR=$PWD/dist2
+DIST_DIR=dist2 bash r7_stack.sh up                       # RabbitMQ (topología rabbitmq-definitions.json) + BD histórica
+bash scripts/operational/stack.sh up                     # BD operativa, persistencia, gateway y 3 workers
+java -jar op/sm-sim.jar http://127.0.0.1:38081/telemetry 2 10 op/runtime/sm/pending.journal alarms
+java -jar op/mm-sim.jar http://127.0.0.1:38081/telemetry 2 10 op/runtime/mm/pending.journal
+java -jar op/ft-sim.jar http://127.0.0.1:38081/field-reports 1 10 op/runtime/ft/pending.journal
+curl http://127.0.0.1:38082/metrics                      # telemetry, alerts, field, unique, outbox
+```
+
+- **Prueba de integración completa** (simuladores, idempotencia, validación y journal, con estado, colas, BD y logs): `bash scripts/operational/prueba_integracion_205m05.sh`.
+
+### 7. Pruebas de carga y confiabilidad
+
+- **Serie de carga** (mono, dist1 y dist2; `RATES="100 250 500 1000"`, 30 s cada una): `bash scripts/operational/benchmark/serie_carga_205m05.sh <salida>`. Deja `<salida>/resumen.csv`.
+- **Gráficas:** se generan en el PC, porque el servidor no tiene matplotlib: `python scripts/operational/benchmark/generate_charts.py <salida>/resumen.csv`.
+- **Confiabilidad QAW-02** (100 alarmas `LAST_GASP` en el journal y gateway apagado 10 s): `bash scripts/operational/benchmark/confiabilidad_205m05.sh <salida>`.
+- **Monolito de benchmark:** `scripts/operational/benchmark/compose.mono.yml` (puerto 38083, PostgreSQL propio); los jars se preparan con `prepare_mono.sh`.
 
 ## Datos
 

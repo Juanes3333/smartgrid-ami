@@ -1,0 +1,38 @@
+== carga:  22:00:26 up 2 days, 13:51, 20 users,  load average: 0.68, 1.07, 1.94
+ Network ami-r7_default Creating 
+ Network ami-r7_default Created 
+ Container ami-r7-rabbitmq Creating 
+ Container ami-r7-historical-db Creating 
+ Container ami-r7-historical-db Created 
+ Container ami-r7-rabbitmq Created 
+ Container ami-r7-rabbitmq Starting 
+ Container ami-r7-historical-db Starting 
+ Container ami-r7-rabbitmq Started 
+ Container ami-r7-historical-db Started 
+stack ami-r7 arriba: name AnalyticsTaskQueue AnalyticsResultQueue TelemetryQueue FieldReportQueue CriticalEventQueue DeadLetterQueue 
+ Container ami-r7-critical-event-worker-1 Started 
+ Container ami-r7-field-report-worker-1 Started 
+== gateway: gateway running; persistencia: telemetry=0 alerts=0 field=0 unique=0 outbox=0
+== reliability_test.sh (QAW-02)
+curl: (56) Recv failure: Connection reset by peer
+prefix=rel-bac0e9aecd4346768f7ff7bde6fa055c-
+expected=100
+outage_until_health_s=12
+recovery_observation_s=30
+alerts_at_deadline=100
+missing_at_deadline=0
+rc=0
+== conteos finales (telemetría, mensajes únicos, alertas) con el prefijo de la prueba:
+100|100|100
+== colas
+name	messages	consumers
+AnalyticsTaskQueue	0	0
+AnalyticsResultQueue	0	0
+TelemetryQueue	0	1
+FieldReportQueue	0	1
+CriticalEventQueue	0	1
+DeadLetterQueue	0	0
+== carga:  22:01:54 up 2 days, 13:53, 22 users,  load average: 2.87, 1.75, 2.10
+ Volume ami-r7_operational-data Removed 
+ Network ami-r7_default Removed 
+sin contenedores ami-r7
