@@ -18,12 +18,16 @@
 # que termine, detiene esa serie y guarda su log.
 # =============================================================================
 set -uo pipefail
-cd "$(dirname "$0")"
+# Carpeta del equipo en 205m05: se busca hacia arriba la que tiene dist/ y config/ (o se da con AMI_TEAM_DIR).
+team_dir() { local d; d="$(cd "$(dirname "$0")" && pwd)"; while [ "$d" != / ]; do [ -d "$d/dist" ] && [ -d "$d/config" ] && { echo "$d"; return 0; }; d="$(dirname "$d")"; done; return 1; }
+TEAM="${AMI_TEAM_DIR:-$(team_dir)}" || { echo "No se encontró la carpeta del equipo (con dist/ y config/); defina AMI_TEAM_DIR" >&2; exit 1; }
+DIST_R7="$TEAM/dist/distribuida-r7"; DIST_OP="$TEAM/dist/operacional"; MONOJARS="$TEAM/dist/monojars"; R7_STACK="$TEAM/scripts/r7/r7_stack.sh"
+SERIE_ROOT="${SERIE_ROOT:-$TEAM/resultados/r7/qaw06_comparativa}"; mkdir -p "$SERIE_ROOT"; cd "$SERIE_ROOT"
 MODES="${MODES:-dist1 dist2 mono dist2 dist1 dist1 dist2}"
 MAX_LOAD="${MAX_LOAD:-3}"; WAIT_S="${WAIT_S:-600}"; CLEAN_MAX_LOAD="${CLEAN_MAX_LOAD:-6}"
 REQUIRED="${REQUIRED:-3}"; EXTRA="${EXTRA:-3}"; FORCE_AT="${FORCE_AT:-}"
-BASE_CFG="${BASE_CFG:-r7-205m05.properties}"
-MONO_CP="${MONO_CP:-monolito-base.jar:analitica-r7-final.jar}"; DIST_DIR="${DIST_DIR:-dist2}"
+BASE_CFG="${BASE_CFG:-$TEAM/config/r7-205m05.properties}"
+MONO_CP="${MONO_CP:-$TEAM/dist/monolito-base.jar:$TEAM/dist/analitica-r7-final.jar}"; DIST_DIR="${DIST_DIR:-$DIST_R7}"
 log() { echo "[$(date -Is)] $*"; }
 load1() { cut -d' ' -f1 /proc/loadavg; }
 max_load() { awk 'BEGIN { m = 0 } { if ($2 + 0 > m) m = $2 + 0 } END { print m }' "$1" 2>/dev/null || echo 0; }
@@ -50,8 +54,8 @@ case " $MODES " in *" dist"*)
   export AMI_RABBIT_PASSWORD="$(head -c 24 /dev/urandom | od -An -tx1 | tr -dc '0-9a-f')"
   export AMI_HISTDB_PASSWORD="$(head -c 24 /dev/urandom | od -An -tx1 | tr -dc '0-9a-f')"
   export R7_WORKDIR="$(pwd)"
-  trap 'DIST_DIR="$DIST_DIR" bash r7_stack.sh down >/dev/null 2>&1; log "stack ami-r7 detenido"' EXIT
-  DIST_DIR="$DIST_DIR" bash r7_stack.sh up 2>&1 | while read -r l; do log "$l"; done;;
+  trap 'DIST_DIR="$DIST_DIR" bash "$R7_STACK" down >/dev/null 2>&1; log "stack ami-r7 detenido"' EXIT
+  DIST_DIR="$DIST_DIR" bash "$R7_STACK" up 2>&1 | while read -r l; do log "$l"; done;;
 esac
 
 clean_count() {   # corridas limpias de un modo en su carpeta
@@ -79,9 +83,9 @@ run_one() {
   ( while true; do echo "$(date +%T) $(cut -d' ' -f1-3 /proc/loadavg)"; sleep 30; done ) > "$S/${n}_${mode}.carga.txt" &
   mon=$!
   if [ "$mode" = mono ]; then
-    bash run_r7_remote.sh "$MONO_CP" "$cfg" 4g --monolith > "$S/${n}_${mode}.out" 2>&1
+    bash "$TEAM/scripts/r7/run_r7_remote.sh" "$MONO_CP" "$cfg" 4g --monolith > "$S/${n}_${mode}.out" 2>&1
   else
-    bash run_r7_distributed_remote.sh "$DIST_DIR" "$cfg" "${mode#dist}" > "$S/${n}_${mode}.out" 2>&1
+    bash "$TEAM/scripts/r7/run_r7_distributed_remote.sh" "$DIST_DIR" "$cfg" "${mode#dist}" > "$S/${n}_${mode}.out" 2>&1
   fi
   local rc=$?
   kill "$mon" 2>/dev/null

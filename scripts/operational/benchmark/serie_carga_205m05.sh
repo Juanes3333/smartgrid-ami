@@ -9,18 +9,22 @@
 # atraso de una corrida no contamine la siguiente. Las gráficas se hacen en el PC.
 # Credenciales al azar, solo en memoria de este proceso.
 #
-# Uso (en la carpeta del equipo, con repo/ = copia de scripts/ y src/arquitectura-distribuida/docker):
-#   RATES="100 250 500 1000" BENCH_SECONDS=30 bash repo/scripts/operational/benchmark/serie_carga_205m05.sh <salida>
+# Uso (en 205m05, desde cualquier carpeta):
+#   RATES="100 250 500 1000" BENCH_SECONDS=30 bash scripts/operacional/benchmark/serie_carga_205m05.sh <salida>
 # =============================================================================
 set -uo pipefail
-HERE="$(cd "$(dirname "$0")" && pwd)"; TEAM="$(cd "$HERE/../../../.." && pwd)"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+# Carpeta del equipo en 205m05: se busca hacia arriba la que tiene dist/ y config/ (o se da con AMI_TEAM_DIR).
+team_dir() { local d; d="$(cd "$(dirname "$0")" && pwd)"; while [ "$d" != / ]; do [ -d "$d/dist" ] && [ -d "$d/config" ] && { echo "$d"; return 0; }; d="$(dirname "$d")"; done; return 1; }
+TEAM="${AMI_TEAM_DIR:-$(team_dir)}" || { echo "No se encontró la carpeta del equipo (con dist/ y config/); defina AMI_TEAM_DIR" >&2; exit 1; }
+DIST_R7="$TEAM/dist/distribuida-r7"; DIST_OP="$TEAM/dist/operacional"; MONOJARS="$TEAM/dist/monojars"; R7_STACK="$TEAM/scripts/r7/r7_stack.sh"
 OUT="${1:?carpeta de salida nueva}"; RATES="${RATES:-100 250 500 1000}"; DRAIN_S="${DRAIN_S:-180}"; export BENCH_SECONDS="${BENCH_SECONDS:-30}"
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 rnd() { head -c 24 /dev/urandom | od -An -tx1 | tr -dc '0-9a-f'; }
 export AMI_RABBIT_USER=ami_r7 AMI_RABBIT_PASSWORD="$(rnd)" AMI_HISTDB_PASSWORD="$(rnd)" AMI_OP_DB_PASSWORD="$(rnd)" BENCH_DB_PASSWORD="$(rnd)"
-export AMI_OP_DIST="$TEAM/op" DIST_DIR="$TEAM/dist2" BENCH_MONO_JARS="$TEAM/monojars"
-export R7_DIST_DIR="$TEAM/dist2" R7_UID="$(id -u)" R7_GID="$(id -g)"
-OPC=(docker compose -p ami-r7 -f "$TEAM/dist2/compose.r7.yml" -f "$TEAM/repo/src/arquitectura-distribuida/docker/compose.operational.yml")
+export AMI_OP_COMPOSE="$DIST_R7/compose.operational.yml" AMI_OP_DIST="$DIST_OP" DIST_DIR="$DIST_R7" BENCH_MONO_JARS="$MONOJARS"
+export R7_DIST_DIR="$DIST_R7" R7_UID="$(id -u)" R7_GID="$(id -g)"
+OPC=(docker compose -p ami-r7 -f "$DIST_R7/compose.r7.yml" -f "$DIST_R7/compose.operational.yml")
 MONO=(docker compose -f "$HERE/compose.mono.yml")
 step() { echo; echo "================ $* ($(date +%T))"; }
 cleanup() {
@@ -38,7 +42,7 @@ for i in $(seq 1 90); do curl -fs http://127.0.0.1:38083/health >/dev/null && br
 echo "monolito /health: $(curl -s http://127.0.0.1:38083/health)"
 
 step "2. Distribuido: RabbitMQ + BD histórica + stack operativo"
-bash "$TEAM/r7_stack.sh" up || exit 1
+bash "$R7_STACK" up || exit 1
 "${OPC[@]}" up -d operational-db operational-persistence gateway telemetry-worker critical-event-worker field-report-worker 2>&1 | grep -v -E "Running|Waiting" | tail -4
 for i in $(seq 1 90); do curl -fs http://127.0.0.1:38081/health >/dev/null && curl -fs http://127.0.0.1:38082/metrics >/dev/null && break; sleep 2; done
 echo "gateway: $(curl -s http://127.0.0.1:38081/health); persistencia: $(curl -s http://127.0.0.1:38082/metrics)"

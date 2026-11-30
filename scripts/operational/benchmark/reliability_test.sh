@@ -6,7 +6,7 @@ HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../.." && pwd)
 OUT=${1:?new output directory}; [[ ! -e "$OUT" ]];mkdir -p "$OUT";OUT=$(cd "$OUT" && pwd)
 DIST=$(cd "${DIST_DIR:?}" && pwd);export R7_DIST_DIR="$DIST" R7_UID=$(id -u) R7_GID=$(id -g)
 JAR="${AMI_OP_DIST:?}/sm-sim.jar"; GW=http://127.0.0.1:38081; DB=${OP_DB_CONTAINER:-ami-r7-operational-db-1}
-C=(docker compose -p ami-r7 -f "$DIST/compose.r7.yml" -f "$ROOT/src/arquitectura-distribuida/docker/compose.operational.yml")
+C=(docker compose -p ami-r7 -f "$DIST/compose.r7.yml" -f "${AMI_OP_COMPOSE:-$ROOT/src/arquitectura-distribuida/docker/compose.operational.yml}")
 mkdir "$OUT/classes";javac -cp "$JAR" -d "$OUT/classes" "$HERE/ReliabilityProbe.java"
 CP="$OUT/classes:$JAR"; prefix="rel-$(python3 -c 'import uuid;print(uuid.uuid4().hex)')-";J="$OUT/pending.journal"
 probe(){ java -cp "$CP" co.edu.icesi.smartgrid.simulator.ReliabilityProbe "$1" "$GW/telemetry" "$J" "$prefix"; }

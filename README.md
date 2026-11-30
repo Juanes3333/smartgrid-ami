@@ -72,6 +72,20 @@ El distribuido procesa ~3,5–4 veces más que el monolito y escala al agregar w
 
 Todo se ejecuta en **205m05**, donde está el dataset (`~/ingesoft_iv_proyecto_final_datos/dataset_anual_completo`), desde la carpeta del equipo `~/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes`. Se accede por ZeroTier con `ssh swarch@10.147.20.65`.
 
+Carpeta del equipo en 205m05:
+
+```
+config/       r7-205m05.properties (año completo), r7-sample.properties (muestra)
+dist/         analitica-r7-final.jar, monolito-base.jar, monojars/ (monolito + dependencias),
+              distribuida-r7/ (energy-analysis-service/worker, compose.r7.yml, compose.operational.yml,
+              rabbitmq-definitions.json), operacional/ (operational.jar, sm/mm/ft-sim.jar)
+scripts/      r7/ (del repo: scripts/r7) y operacional/ (del repo: scripts/operational), con benchmark/
+resultados/   r7/ y operacional/ (evidencia de las corridas)
+runtime/      salidas de la demo del COD y de las pruebas
+```
+
+Los scripts encuentran solos la carpeta del equipo (la que tiene `dist/` y `config/`), así que funcionan desde cualquier directorio.
+
 ### 1. Compilar (en cualquier equipo con Java 17 y Maven)
 
 ```bash
@@ -81,12 +95,12 @@ Todo se ejecuta en **205m05**, donde está el dataset (`~/ingesoft_iv_proyecto_f
 (cd src/simulador-ami && mvn package)
 ```
 
-Se copian a 205m05: `analitica-r7-0.1.0-SNAPSHOT.jar` (como `analitica-r7-final.jar`), `monolito-base-0.1.0-SNAPSHOT.jar` (como `monolito-base.jar`) y, en la carpeta `dist2/`, `energy-analysis-service.jar`, `energy-analysis-worker.jar`, `docker/compose.r7.yml` y `config/rabbitmq-definitions.json`.
+Se copian a `dist/` en 205m05: `analitica-r7-0.1.0-SNAPSHOT.jar` (como `analitica-r7-final.jar`) y `monolito-base-0.1.0-SNAPSHOT.jar` (como `monolito-base.jar`). En `dist/distribuida-r7/` van `energy-analysis-service.jar`, `energy-analysis-worker.jar`, `docker/compose.r7.yml`, `docker/compose.operational.yml` y `config/rabbitmq-definitions.json`. Los comandos siguientes se corren desde la carpeta del equipo.
 
 ### 2. Análisis anual en el monolito
 
 ```bash
-bash run_r7_remote.sh monolito-base.jar:analitica-r7-final.jar r7-205m05.properties 4g --monolith
+bash scripts/r7/run_r7_remote.sh $PWD/dist/monolito-base.jar:$PWD/dist/analitica-r7-final.jar config/r7-205m05.properties 4g --monolith
 ```
 
 Escribe en `output.dir` los 4 CSV de resultados, `data_quality.txt` y `run_metadata.properties` (tiempo, CPU, heap), con prioridad baja (`nice`/`ionice`) y `/usr/bin/time -v`.
@@ -95,49 +109,50 @@ Escribe en `output.dir` los 4 CSV de resultados, `data_quality.txt` y `run_metad
 
 ```bash
 export AMI_RABBIT_USER=ami_r7 AMI_RABBIT_PASSWORD=<secreto> AMI_HISTDB_PASSWORD=<secreto>   # solo por entorno
-DIST_DIR=dist2 bash r7_stack.sh up                                 # RabbitMQ + PostgreSQL (contenedores)
-bash run_r7_distributed_remote.sh dist2 r7-205m05.properties 2     # servicio + 2 workers; POST /api/analyses
-DIST_DIR=dist2 bash r7_stack.sh down
+DIST_DIR=dist/distribuida-r7 bash scripts/r7/r7_stack.sh up                                  # RabbitMQ + PostgreSQL
+bash scripts/r7/run_r7_distributed_remote.sh dist/distribuida-r7 config/r7-205m05.properties 2   # servicio + 2 workers
+DIST_DIR=dist/distribuida-r7 bash scripts/r7/r7_stack.sh down
 ```
 
-Prueba corta de punta a punta (un mes de muestra, compara con el secuencial): `bash smoke_r7_distribuido.sh dist2 <config> 2 analitica-r7-final.jar`.
+Prueba corta de punta a punta (un mes de muestra, compara con el secuencial): `bash scripts/r7/smoke_r7_distribuido.sh dist/distribuida-r7 <config> 2 dist/analitica-r7-final.jar`.
 
 ### 4. Serie de mediciones (QAW-06)
 
-`serie_intercalada.sh` alterna monolito y distribuido (`MODES="mono dist1 dist2 ..."`), espera a que el servidor esté descargado, registra la carga cada 30 s y marca cada corrida como limpia o contaminada. `summarize_qaw06.sh` arma las tablas.
+`scripts/r7/serie_intercalada.sh` alterna monolito y distribuido (`MODES="mono dist1 dist2 ..."`), espera a que el servidor esté descargado, registra la carga cada 30 s y marca cada corrida como limpia o contaminada. `summarize_qaw06.sh` arma las tablas.
 
 ### 5. Consola del COD (tiempo real)
 
 ```bash
 export AMI_TOPOLOGY_DIR=~/ingesoft_iv_proyecto_final_datos/dataset_anual_completo AMI_COD_ADMIN_PASSWORD=<secreto>
 export AMI_DB_PASSWORD=<secreto>                       # o 'memory' como argumento para pruebas sin base
-java -cp monolito-base.jar:analitica-r7-final.jar co.edu.icesi.smartgrid.monolith.MonolithMain
+java -cp 'dist/monojars/*' co.edu.icesi.smartgrid.monolith.MonolithMain
 ```
 
 Recibe datagramas en `http://127.0.0.1:8080/telemetry` (síncrono: 200 después del commit en PostgreSQL) y sirve la consola en `http://127.0.0.1:8081/`. Desde un portátil se abre con un túnel: `ssh -L 8081:127.0.0.1:8081 swarch@10.147.20.65` y luego `http://localhost:8081`. Para enviar datagramas: `java -cp simulador-ami-0.1.0-SNAPSHOT.jar co.edu.icesi.smartgrid.simulator.AmiSimulator http://127.0.0.1:8080/telemetry <rondas> <periodo_s> alarms`.
 
 ### 6. Tiempo real distribuido
 
-Compilar `src/arquitectura-distribuida/operational` (`mvn package` → `operational.jar`) y los simuladores (`bash scripts/operational/build.sh`, que deja `sm-sim.jar`, `mm-sim.jar` y `ft-sim.jar`). En 205m05 esos jars van en `op/`.
+Compilar `src/arquitectura-distribuida/operational` (`mvn package` → `operational.jar`) y los simuladores (`bash scripts/operational/build.sh`, que deja `sm-sim.jar`, `mm-sim.jar` y `ft-sim.jar`). En 205m05 esos jars van en `dist/operacional/`.
 
 ```bash
 export AMI_RABBIT_USER=ami_r7 AMI_RABBIT_PASSWORD=<secreto> AMI_HISTDB_PASSWORD=<secreto> AMI_OP_DB_PASSWORD=<secreto>
-export AMI_OP_DIST=$PWD/op DIST_DIR=$PWD/dist2
-DIST_DIR=dist2 bash r7_stack.sh up                       # RabbitMQ (topología rabbitmq-definitions.json) + BD histórica
-bash scripts/operational/stack.sh up                     # BD operativa, persistencia, gateway y 3 workers
-java -jar op/sm-sim.jar http://127.0.0.1:38081/telemetry 2 10 op/runtime/sm/pending.journal alarms
-java -jar op/mm-sim.jar http://127.0.0.1:38081/telemetry 2 10 op/runtime/mm/pending.journal
-java -jar op/ft-sim.jar http://127.0.0.1:38081/field-reports 1 10 op/runtime/ft/pending.journal
+export AMI_OP_DIST=$PWD/dist/operacional DIST_DIR=$PWD/dist/distribuida-r7 R7_DIST_DIR=$PWD/dist/distribuida-r7
+bash scripts/r7/r7_stack.sh up                           # RabbitMQ (topología rabbitmq-definitions.json) + BD histórica
+docker compose -p ami-r7 -f dist/distribuida-r7/compose.r7.yml -f dist/distribuida-r7/compose.operational.yml \n  up -d operational-db operational-persistence gateway telemetry-worker critical-event-worker field-report-worker
+java -jar dist/operacional/sm-sim.jar http://127.0.0.1:38081/telemetry 2 10 runtime/sim/sm/pending.journal alarms
+java -jar dist/operacional/mm-sim.jar http://127.0.0.1:38081/telemetry 2 10 runtime/sim/mm/pending.journal
+java -jar dist/operacional/ft-sim.jar http://127.0.0.1:38081/field-reports 1 10 runtime/sim/ft/pending.journal
 curl http://127.0.0.1:38082/metrics                      # telemetry, alerts, field, unique, outbox
 ```
 
-- **Prueba de integración completa** (simuladores, idempotencia, validación y journal, con estado, colas, BD y logs): `bash scripts/operational/prueba_integracion_205m05.sh`.
+- **Prueba de integración completa** (simuladores, idempotencia, validación y journal, con estado, colas, BD y logs): `bash scripts/operacional/prueba_integracion_205m05.sh` (en 205m05).
+- **Demo de la consola del COD** con la topología real y PostgreSQL: `bash scripts/operacional/cod_demo_205m05.sh start|stop`. Se ve por túnel con `ssh -L 8081:127.0.0.1:38091 swarch@10.147.20.65` → `http://localhost:8081` (`admin` / `admin123`).
 
 ### 7. Pruebas de carga y confiabilidad
 
-- **Serie de carga** (mono, dist1 y dist2; `RATES="100 250 500 1000"`, 30 s cada una): `bash scripts/operational/benchmark/serie_carga_205m05.sh <salida>`. Deja `<salida>/resumen.csv`.
+- **Serie de carga** (mono, dist1 y dist2; `RATES="100 250 500 1000"`, 30 s cada una): `bash scripts/operacional/benchmark/serie_carga_205m05.sh <salida>`. Deja `<salida>/resumen.csv`.
 - **Gráficas:** se generan en el PC, porque el servidor no tiene matplotlib: `python scripts/operational/benchmark/generate_charts.py <salida>/resumen.csv`.
-- **Confiabilidad QAW-02** (100 alarmas `LAST_GASP` en el journal y gateway apagado 10 s): `bash scripts/operational/benchmark/confiabilidad_205m05.sh <salida>`.
+- **Confiabilidad QAW-02** (100 alarmas `LAST_GASP` en el journal y gateway apagado 10 s): `bash scripts/operacional/benchmark/confiabilidad_205m05.sh <salida>`.
 - **Monolito de benchmark:** `scripts/operational/benchmark/compose.mono.yml` (puerto 38083, PostgreSQL propio); los jars se preparan con `prepare_mono.sh`.
 
 ## Datos

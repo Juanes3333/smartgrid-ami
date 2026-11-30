@@ -7,19 +7,23 @@
 # /metrics, colas, conteos en la BD y logs, y al final lo baja todo (incluida la
 # BD de prueba). Credenciales al azar, solo en memoria de este proceso.
 #
-# Uso (en la carpeta del equipo): bash prueba_integracion_205m05.sh > prueba_op.out 2>&1
-#   Requiere dist2/ (compose.r7.yml, compose.operational.yml, rabbitmq-definitions.json)
-#   y op/ (operational.jar, sm-sim.jar, mm-sim.jar, ft-sim.jar).
+# Uso (en 205m05): bash scripts/operacional/prueba_integracion_205m05.sh > runtime/prueba_integracion/salida.out 2>&1
+#   Usa dist/distribuida-r7/ (compose.r7.yml, compose.operational.yml, rabbitmq-definitions.json)
+#   y dist/operacional/ (operational.jar, sm-sim.jar, mm-sim.jar, ft-sim.jar).
 # =============================================================================
 set -uo pipefail
-cd "$(dirname "$0")"
+# Carpeta del equipo en 205m05: se busca hacia arriba la que tiene dist/ y config/ (o se da con AMI_TEAM_DIR).
+team_dir() { local d; d="$(cd "$(dirname "$0")" && pwd)"; while [ "$d" != / ]; do [ -d "$d/dist" ] && [ -d "$d/config" ] && { echo "$d"; return 0; }; d="$(dirname "$d")"; done; return 1; }
+TEAM="${AMI_TEAM_DIR:-$(team_dir)}" || { echo "No se encontró la carpeta del equipo (con dist/ y config/); defina AMI_TEAM_DIR" >&2; exit 1; }
+DIST_R7="$TEAM/dist/distribuida-r7"; DIST_OP="$TEAM/dist/operacional"; MONOJARS="$TEAM/dist/monojars"; R7_STACK="$TEAM/scripts/r7/r7_stack.sh"
+cd "$TEAM"
 rnd() { head -c 24 /dev/urandom | od -An -tx1 | tr -dc '0-9a-f'; }
 export AMI_RABBIT_USER=ami_r7 AMI_RABBIT_PASSWORD="$(rnd)" AMI_HISTDB_PASSWORD="$(rnd)" AMI_OP_DB_PASSWORD="$(rnd)"
-export AMI_OP_DIST="$(pwd)/op" R7_DIST_DIR="$(pwd)/dist2" R7_UID="$(id -u)" R7_GID="$(id -g)"
-C=(docker compose -p ami-r7 -f dist2/compose.r7.yml -f dist2/compose.operational.yml)
+export AMI_OP_DIST="$DIST_OP" R7_DIST_DIR="$DIST_R7" R7_UID="$(id -u)" R7_GID="$(id -g)"
+C=(docker compose -p ami-r7 -f "$DIST_R7/compose.r7.yml" -f "$DIST_R7/compose.operational.yml")
 OPS=(operational-db operational-persistence gateway telemetry-worker critical-event-worker field-report-worker)
 GW=http://127.0.0.1:38081; PS=http://127.0.0.1:38082
-J=op/runtime; rm -rf "$J"
+J="$TEAM/runtime/prueba_integracion/journal"; rm -rf "$J"; mkdir -p "$(dirname "$J")"
 step() { echo; echo "================ $* ($(date +%T))"; }
 cleanup() {
   step "Bajar el stack (operativo + R7) y borrar la BD de prueba"
@@ -29,12 +33,12 @@ cleanup() {
 trap cleanup EXIT
 
 step "0. Artefactos"
-for f in op/operational.jar op/sm-sim.jar op/mm-sim.jar op/ft-sim.jar; do echo "$f $(stat -c %s "$f") B sha256=$(sha256sum "$f" | cut -c1-16)"; done
-echo "clases en operational.jar: $(unzip -l op/operational.jar | grep -c 'smartgrid/operational/.*class')"
+for f in "$DIST_OP"/operational.jar "$DIST_OP"/sm-sim.jar "$DIST_OP"/mm-sim.jar "$DIST_OP"/ft-sim.jar; do echo "$f $(stat -c %s "$f") B sha256=$(sha256sum "$f" | cut -c1-16)"; done
+echo "clases en operational.jar: $(unzip -l "$DIST_OP/operational.jar" | grep -c 'smartgrid/operational/.*class')"
 echo "carga: $(uptime)"
 
 step "1. RabbitMQ + BD histórica"
-DIST_DIR=dist2 bash r7_stack.sh up || exit 1
+DIST_DIR="$DIST_R7" bash "$R7_STACK" up || exit 1
 
 step "2. Stack operativo"
 "${C[@]}" up -d "${OPS[@]}" 2>&1 | grep -v -E "Running|Waiting" | tail -12
@@ -46,11 +50,11 @@ step "3. Estado de los contenedores"
 "${C[@]}" ps --format 'table {{.Name}}\t{{.Status}}\t{{.Ports}}'
 
 step "4. Simuladores (sm y mm en paralelo, 2 rondas cada 10 s, sm con alarmas; ft 1 reporte)"
-java -jar op/sm-sim.jar "$GW/telemetry" 2 10 "$J/sm/pending.journal" alarms > "$J.sm.log" 2>&1 &
+java -jar "$DIST_OP"/sm-sim.jar "$GW/telemetry" 2 10 "$J/sm/pending.journal" alarms > "$J.sm.log" 2>&1 &
 p1=$!
-java -jar op/mm-sim.jar "$GW/telemetry" 2 10 "$J/mm/pending.journal" > "$J.mm.log" 2>&1 &
+java -jar "$DIST_OP"/mm-sim.jar "$GW/telemetry" 2 10 "$J/mm/pending.journal" > "$J.mm.log" 2>&1 &
 p2=$!
-java -jar op/ft-sim.jar "$GW/field-reports" 1 10 "$J/ft/pending.journal" > "$J.ft.log" 2>&1
+java -jar "$DIST_OP"/ft-sim.jar "$GW/field-reports" 1 10 "$J/ft/pending.journal" > "$J.ft.log" 2>&1
 wait $p1 $p2
 for r in sm mm ft; do echo "-- $r: $(grep -c . "$J.$r.log") líneas; $(grep confirmed= "$J.$r.log" | tail -1)"; grep -v confirmed= "$J.$r.log" | sort | uniq -c | head -3; done
 for i in $(seq 1 30); do
@@ -85,11 +89,11 @@ echo "sin X-Message-Id: HTTP $(curl -s -o /dev/null -w '%{http_code}' -H 'Conten
 
 step "10. Journal: gateway caído → pendientes → reenvío al volver"
 "${C[@]}" stop gateway 2>&1 | tail -1
-java -jar op/sm-sim.jar "$GW/telemetry" 1 10 "$J/sm2/pending.journal" > "$J.sm2a.log" 2>&1
+java -jar "$DIST_OP"/sm-sim.jar "$GW/telemetry" 1 10 "$J/sm2/pending.journal" > "$J.sm2a.log" 2>&1
 echo "con el gateway caído: $(grep confirmed= "$J.sm2a.log" | tail -1); líneas en el journal: $(wc -l < "$J/sm2/pending.journal")"
 "${C[@]}" start gateway 2>&1 | tail -1
 for i in $(seq 1 30); do curl -fs "$GW/health" >/dev/null && break; sleep 1; done
-java -jar op/sm-sim.jar "$GW/telemetry" 1 10 "$J/sm2/pending.journal" > "$J.sm2b.log" 2>&1
+java -jar "$DIST_OP"/sm-sim.jar "$GW/telemetry" 1 10 "$J/sm2/pending.journal" > "$J.sm2b.log" 2>&1
 echo "al volver (reenvía los pendientes y envía una ronda nueva): $(grep confirmed= "$J.sm2b.log" | head -1) … $(grep confirmed= "$J.sm2b.log" | tail -1)"
 sleep 8; echo "/metrics: $(curl -s "$PS/metrics")   (esperado telemetry = 1440 + 1 + 640 + 640 = 2721)"
 
