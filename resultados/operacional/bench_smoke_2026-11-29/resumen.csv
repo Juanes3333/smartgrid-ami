@@ -1,0 +1,4 @@
+run,mode,rate,duration_s,target,attempted,client_backpressure,http_2xx,http_non2xx_or_error,persisted_deadline,persisted_after_extra_10s,not_persisted_deadline,accepted_not_persisted,success_pct,missing_pct,http_mean_ms,http_p95_ms,visible_mean_ms,visible_p95_ms,visible_by_end_of_load,throughput_load_observed_dgps,throughput_window_dgps,deadline_query_lag_s,qaw01_target_met,observation_interval_s
+dist1-50,dist1,50,10,500,500,0,500,0,500,500,0,0,100.0,0.0,136.67089366912842,439.73326683044434,17207.43861055374,26157.841205596924,72,7.2,12.472810782326789,0.08719515800476074,False,2
+dist2-50,dist2,50,10,500,500,0,500,0,500,500,0,0,100.0,0.0,101.90926361083984,160.447359085083,8079.044260025024,10838.647603988647,141,14.1,12.4752476189887,0.07936477661132812,False,2
+mono-50,mono,50,10,500,500,0,500,0,500,500,0,0,100.0,0.0,20.832674980163574,61.208248138427734,1047.3071265220642,2037.9924774169922,491,49.1,12.47001422739174,0.09618520736694336,False,2

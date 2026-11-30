@@ -1,0 +1,73 @@
+
+================ Carga del servidor (21:15:29)
+ 21:15:29 up 2 days, 13:06, 21 users,  load average: 0.34, 0.48, 1.32
+
+================ 1. Monolito de benchmark (PostgreSQL propio, puerto 38083) (21:15:29)
+ Container ami-bench-mono-db-1 Healthy 
+ Container ami-bench-mono-mono-1 Starting 
+ Container ami-bench-mono-mono-1 Started 
+monolito /health: jdbc configured
+
+================ 2. Distribuido: RabbitMQ + BD histórica + stack operativo (21:15:45)
+ Network ami-r7_default Creating 
+ Network ami-r7_default Created 
+ Container ami-r7-rabbitmq Creating 
+ Container ami-r7-historical-db Creating 
+ Container ami-r7-historical-db Created 
+ Container ami-r7-rabbitmq Created 
+ Container ami-r7-rabbitmq Starting 
+ Container ami-r7-historical-db Starting 
+ Container ami-r7-rabbitmq Started 
+ Container ami-r7-historical-db Started 
+stack ami-r7 arriba: name AnalyticsTaskQueue AnalyticsResultQueue TelemetryQueue FieldReportQueue CriticalEventQueue DeadLetterQueue 
+ Container ami-r7-field-report-worker-1 Starting 
+ Container ami-r7-telemetry-worker-1 Started 
+ Container ami-r7-critical-event-worker-1 Started 
+ Container ami-r7-field-report-worker-1 Started 
+gateway: gateway running; persistencia: telemetry=0 alerts=0 field=0 unique=0 outbox=0
+NAME                               STATUS
+ami-r7-critical-event-worker-1     Up 2 seconds
+ami-r7-field-report-worker-1       Up Less than a second
+ami-r7-gateway-1                   Up 9 seconds
+ami-r7-historical-db               Up 44 seconds (healthy)
+ami-r7-operational-db-1            Up 10 seconds (healthy)
+ami-r7-operational-persistence-1   Up 4 seconds
+ami-r7-rabbitmq                    Up 45 seconds (healthy)
+ami-r7-telemetry-worker-1          Up 3 seconds
+
+================ 3. run_benchmark.sh mono 50 dg/s × 10 s (21:16:34)
+mono: 500 programados, 500 intentados
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_smoke/mono-50/resumen.csv
+deadline_ids.csv load_after.txt load_before.txt meta.json observation.json observed.csv requests.csv resumen.csv snapshots.csv 
+
+================ 3. run_benchmark.sh dist1 50 dg/s × 10 s (21:17:26)
+dist1: 500 programados, 500 intentados
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_smoke/dist1-50/resumen.csv
+deadline_ids.csv load_after.txt load_before.txt meta.json observation.json observed.csv requests.csv resumen.csv snapshots.csv 
+
+================ Escalar a 2 telemetry-worker (21:18:18)
+NAME                        IMAGE                    COMMAND                  SERVICE            CREATED         STATUS                  PORTS
+ami-r7-telemetry-worker-1   eclipse-temurin:17-jre   "/__cacert_entrypoin…"   telemetry-worker   8 seconds ago   Up 1 second             
+ami-r7-telemetry-worker-2   eclipse-temurin:17-jre   "/__cacert_entrypoin…"   telemetry-worker   8 seconds ago   Up Less than a second   
+
+================ 3. run_benchmark.sh dist2 50 dg/s × 10 s (21:18:32)
+dist2: 500 programados, 500 intentados
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_smoke/dist2-50/resumen.csv
+deadline_ids.csv load_after.txt load_before.txt meta.json observation.json observed.csv requests.csv resumen.csv snapshots.csv 
+
+================ 4. Resumen (analyze_results.py --root) (21:19:25)
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_smoke/resumen.csv
+run       mode   rate  duration_s  target  attempted  client_backpressure  http_2xx  http_non2xx_or_error  persisted_deadline  persisted_after_extra_10s  not_persisted_deadline  accepted_not_persisted  success_pct  missing_pct  http_mean_ms        http_p95_ms         visible_mean_ms     visible_p95_ms      visible_by_end_of_load  throughput_load_observed_dgps  throughput_window_dgps  deadline_quer
+dist1-50  dist1  50    10          500     500        0                    500       0                     500                 500                        0                       0                       100.0        0.0          136.67089366912842  439.73326683044434  17207.43861055374   26157.841205596924  72                      7.2                            12.472810782326789      0.08719515800
+dist2-50  dist2  50    10          500     500        0                    500       0                     500                 500                        0                       0                       100.0        0.0          101.90926361083984  160.447359085083    8079.044260025024   10838.647603988647  141                     14.1                           12.4752476189887        0.07936477661
+mono-50   mono   50    10          500     500        0                    500       0                     500                 500                        0                       0                       100.0        0.0          20.832674980163574  61.208248138427734  1047.3071265220642  2037.9924774169922  491                     49.1                           12.47001422739174       0.09618520736
+
+================ Carga del servidor (21:19:25)
+ 21:19:25 up 2 days, 13:10, 20 users,  load average: 1.10, 1.07, 1.40
+
+================ Bajar todo (21:19:25)
+ Network ami-bench-mono_default Removing 
+ Network ami-bench-mono_default Removed 
+ Volume ami-r7_operational-data Removed 
+ Network ami-r7_default Removed 
+sin contenedores de la prueba
