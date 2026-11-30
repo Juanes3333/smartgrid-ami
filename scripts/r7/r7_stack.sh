@@ -25,8 +25,14 @@ wait_healthy() {
 case "${1:-}" in
   up)
     : "${AMI_RABBIT_USER:?}"; : "${AMI_RABBIT_PASSWORD:?}"; : "${AMI_HISTDB_PASSWORD:?}"
+    # Restos de una corrida anterior que Docker todavía no terminó de borrar (con el servidor cargado tarda).
+    for c in ami-r7-rabbitmq ami-r7-historical-db; do
+      if docker inspect "$c" >/dev/null 2>&1 && [ "$(docker inspect -f '{{.State.Status}}' "$c")" != running ]; then
+        docker rm -f "$c" >/dev/null 2>&1 || true
+      fi
+    done
     "${COMPOSE[@]}" up -d rabbitmq historical-db
-    wait_healthy ami-r7-rabbitmq
+    wait_healthy ami-r7-rabbitmq || { docker logs --tail 30 ami-r7-rabbitmq 2>&1 | cut -c1-200; exit 1; }
     wait_healthy ami-r7-historical-db
     # Topología de Persona 3 (exchange, 6 colas, DLQ y bindings).
     for i in $(seq 1 30); do   # la app 'rabbit' puede tardar unos segundos más que el chequeo de salud
