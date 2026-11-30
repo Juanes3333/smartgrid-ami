@@ -137,7 +137,7 @@ public final class OperationalPersistenceService {
     public static void main(String[] args) throws Exception {
         init();
         var server = HttpServer.create(new InetSocketAddress("0.0.0.0", 8080), 0);
-        server.setExecutor(Executors.newFixedThreadPool(12));
+        server.setExecutor(Executors.newFixedThreadPool(32)); // 2 workers × 16 mensajes en paralelo
         server.createContext("/persist", x -> {
             try {
                 if (!x.getRequestMethod().equals("POST")) {
