@@ -1,0 +1,129 @@
+
+================ 0. Artefactos (20:09:36)
+op/operational.jar 2105729 B sha256=22632cd98630b938
+op/sm-sim.jar 17397 B sha256=ae03e14f479c49b8
+op/mm-sim.jar 17397 B sha256=53dfd732d8c4075f
+op/ft-sim.jar 17401 B sha256=aec433d18a2b28dd
+clases en operational.jar: 24
+carga:  20:09:40 up 2 days, 12:00, 20 users,  load average: 9.25, 12.50, 13.69
+
+================ 1. RabbitMQ + BD histórica (20:09:40)
+ Network ami-r7_default Creating 
+ Network ami-r7_default Created 
+ Container ami-r7-rabbitmq Creating 
+ Container ami-r7-historical-db Creating 
+ Container ami-r7-historical-db Created 
+ Container ami-r7-rabbitmq Created 
+ Container ami-r7-rabbitmq Starting 
+ Container ami-r7-historical-db Starting 
+ Container ami-r7-rabbitmq Started 
+ Container ami-r7-historical-db Started 
+stack ami-r7 arriba: name AnalyticsTaskQueue AnalyticsResultQueue TelemetryQueue FieldReportQueue CriticalEventQueue DeadLetterQueue 
+
+================ 2. Stack operativo (20:16:37)
+ Container ami-r7-gateway-1 Starting 
+ Container ami-r7-operational-db-1 Started 
+ Container ami-r7-gateway-1 Started 
+ Container ami-r7-operational-db-1 Healthy 
+ Container ami-r7-operational-persistence-1 Starting 
+ Container ami-r7-operational-persistence-1 Started 
+ Container ami-r7-telemetry-worker-1 Starting 
+ Container ami-r7-field-report-worker-1 Starting 
+ Container ami-r7-critical-event-worker-1 Starting 
+ Container ami-r7-telemetry-worker-1 Started 
+ Container ami-r7-field-report-worker-1 Started 
+ Container ami-r7-critical-event-worker-1 Started 
+gateway /health: gateway running
+persistencia /metrics: telemetry=0 alerts=0 field=0 unique=0 outbox=0
+
+================ 3. Estado de los contenedores (20:17:05)
+NAME                               STATUS                    PORTS
+ami-r7-critical-event-worker-1     Up 1 second               
+ami-r7-field-report-worker-1       Up 2 seconds              
+ami-r7-gateway-1                   Up 15 seconds             127.0.0.1:38081->8080/tcp
+ami-r7-historical-db               Up 49 seconds (healthy)   5432/tcp
+ami-r7-operational-db-1            Up 16 seconds (healthy)   5432/tcp
+ami-r7-operational-persistence-1   Up 5 seconds              127.0.0.1:38082->8080/tcp
+ami-r7-rabbitmq                    Up 53 seconds (healthy)   4369/tcp, 5671-5672/tcp, 15671-15672/tcp, 15691-15692/tcp, 25672/tcp
+ami-r7-telemetry-worker-1          Up 4 seconds              
+
+================ 4. Simuladores (sm y mm en paralelo, 2 rondas cada 10 s, sm con alarmas; ft 1 reporte) (20:17:05)
+-- sm: 6 líneas; confirmed=0 pending=0
+-- mm: 6 líneas; confirmed=0 pending=0
+-- ft: 5 líneas; confirmed=0 pending=0
+colas operativas vacías tras 2 s
+
+================ 5. /metrics de la persistencia (20:22:17)
+telemetry=1440 alerts=5 field=1 unique=1441 outbox=1440
+Esperado: telemetry = 2 rondas × (640 sm + 80 mm) = 2880; alerts = 4 (alarmas de la ronda 1); field = 1
+
+================ 6. Colas de RabbitMQ (20:22:17)
+name	messages	messages_unacknowledged	consumers
+AnalyticsTaskQueue	0	0	0
+AnalyticsResultQueue	0	0	0
+TelemetryQueue	0	0	1
+FieldReportQueue	0	0	1
+CriticalEventQueue	0	0	1
+DeadLetterQueue	0	0	0
+
+================ 7. BD operativa (20:22:18)
+         t          | count 
+--------------------+-------
+ telemetry          |  1440
+ grid_state         |   720
+ alerts             |     5
+ field_reports      |     1
+ processed_messages |  1441
+ state_outbox       |  1440
+(6 rows)
+
+ transformer_id |             category             | priority |   status   
+----------------+----------------------------------+----------+------------
+ T-101          | FIELD:TRANSFORMADOR_SOBRECARGADO | ALTA     | REGISTRADO
+ T-101          | OUTAGE                           | CRITICAL | REGISTRADO
+ T-101          | VOLTAGE_SAG                      | HIGH     | REGISTRADO
+ T-101          | FRAUD                            | HIGH     | REGISTRADO
+ T-101          | OVERLOAD                         | HIGH     | REGISTRADO
+(5 rows)
+
+              report_id               | technician | transformer_id |         event_type         | priority |   status   
+--------------------------------------+------------+----------------+----------------------------+----------+------------
+ d8ba8bb9-f289-4ba9-a10a-0d8db79887d1 | TECH-01    | T-101          | TRANSFORMADOR_SOBRECARGADO | ALTA     | REGISTRADO
+(1 row)
+
+
+================ 8. Idempotencia: el mismo X-Message-Id dos veces (20:22:18)
+envío 1: HTTP 202
+envío 2: HTTP 202
+processed_messages con ese id: 1
+mismo id con otro contenido: HTTP 202
+DeadLetterQueue	1
+
+================ 9. Datagrama inválido (20:22:28)
+campos de menos: HTTP 400
+sin X-Message-Id: HTTP 400
+
+================ 10. Journal: gateway caído → pendientes → reenvío al volver (20:22:28)
+ Container ami-r7-gateway-1 Stopped 
+con el gateway caído: confirmed=0 pending=640; líneas en el journal: 640
+ Container ami-r7-gateway-1 Started 
+al volver (reenvía los pendientes y envía una ronda nueva): confirmed=640 pending=0 … confirmed=0 pending=0
+/metrics: telemetry=2721 alerts=5 field=1 unique=2722 outbox=2721   (esperado telemetry = 2880 + 1 + 640 + 640 = 4161)
+
+================ 11. Logs (últimas 25 líneas de cada servicio) (20:26:18)
+-- gateway
+-- telemetry-worker
+-- critical-event-worker
+-- field-report-worker
+-- operational-persistence
+   operational-persistence-1  | [persistencia] BD operativa lista (intento 1)
+   operational-persistence-1  | [persistencia] escuchando en :8080
+
+================ 12. Errores en los logs (20:26:18)
+carga:  20:26:18 up 2 days, 12:17, 21 users,  load average: 4.61, 6.98, 11.49
+
+================ Bajar el stack (operativo + R7) y borrar la BD de prueba (20:26:18)
+ Network ami-r7_default Removing 
+ Volume ami-r7_operational-data Removed 
+ Network ami-r7_default Removed 
+sin contenedores ami-r7

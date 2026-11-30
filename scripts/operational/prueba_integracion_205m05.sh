@@ -61,7 +61,7 @@ echo "colas operativas vacías tras $((i * 2)) s"
 
 step "5. /metrics de la persistencia"
 curl -s "$PS/metrics"; echo
-echo "Esperado: telemetry = 2 rondas × (640 sm + 80 mm) = 2880; alerts = 4 (alarmas de la ronda 1); field = 1"
+echo "Esperado: telemetry = 2 rondas × (640 sm + 80 mm) = 1440; alerts = 5 (4 alarmas de la ronda 1 + 1 del reporte de campo); field = 1"
 
 step "6. Colas de RabbitMQ"
 docker exec -u rabbitmq ami-r7-rabbitmq rabbitmqctl -q list_queues name messages messages_unacknowledged consumers
@@ -91,7 +91,7 @@ echo "con el gateway caído: $(grep confirmed= "$J.sm2a.log" | tail -1); líneas
 for i in $(seq 1 30); do curl -fs "$GW/health" >/dev/null && break; sleep 1; done
 java -jar op/sm-sim.jar "$GW/telemetry" 1 10 "$J/sm2/pending.journal" > "$J.sm2b.log" 2>&1
 echo "al volver (reenvía los pendientes y envía una ronda nueva): $(grep confirmed= "$J.sm2b.log" | head -1) … $(grep confirmed= "$J.sm2b.log" | tail -1)"
-sleep 8; echo "/metrics: $(curl -s "$PS/metrics")   (esperado telemetry = 2880 + 1 + 640 + 640 = 4161)"
+sleep 8; echo "/metrics: $(curl -s "$PS/metrics")   (esperado telemetry = 1440 + 1 + 640 + 640 = 2721)"
 
 step "11. Logs (últimas 25 líneas de cada servicio)"
 for s in gateway telemetry-worker critical-event-worker field-report-worker operational-persistence; do echo "-- $s"; "${C[@]}" logs --no-color --tail 25 "$s" 2>&1 | sed 's/^/   /'; done
