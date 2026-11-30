@@ -1,0 +1,123 @@
+
+================ Carga del servidor (21:34:25)
+ 21:34:25 up 2 days, 13:25, 20 users,  load average: 2.74, 1.71, 1.39
+
+================ 1. Monolito de benchmark (PostgreSQL propio, puerto 38083) (21:34:25)
+ Container ami-bench-mono-db-1 Healthy 
+ Container ami-bench-mono-mono-1 Starting 
+ Container ami-bench-mono-mono-1 Started 
+monolito /health: jdbc configured
+
+================ 2. Distribuido: RabbitMQ + BD histórica + stack operativo (21:34:57)
+ Network ami-r7_default Creating 
+ Network ami-r7_default Created 
+ Container ami-r7-rabbitmq Creating 
+ Container ami-r7-historical-db Creating 
+ Container ami-r7-rabbitmq Created 
+ Container ami-r7-historical-db Created 
+ Container ami-r7-rabbitmq Starting 
+ Container ami-r7-historical-db Starting 
+ Container ami-r7-rabbitmq Started 
+ Container ami-r7-historical-db Started 
+stack ami-r7 arriba: name AnalyticsTaskQueue AnalyticsResultQueue TelemetryQueue FieldReportQueue CriticalEventQueue DeadLetterQueue 
+ Container ami-r7-telemetry-worker-1 Starting 
+ Container ami-r7-critical-event-worker-1 Started 
+ Container ami-r7-field-report-worker-1 Started 
+ Container ami-r7-telemetry-worker-1 Started 
+gateway: gateway running; persistencia: telemetry=0 alerts=0 field=0 unique=0 outbox=0
+NAME                               STATUS
+ami-r7-critical-event-worker-1     Up 5 seconds
+ami-r7-field-report-worker-1       Up 3 seconds
+ami-r7-gateway-1                   Up 17 seconds
+ami-r7-historical-db               Up About a minute (healthy)
+ami-r7-operational-db-1            Up 19 seconds (healthy)
+ami-r7-operational-persistence-1   Up 7 seconds
+ami-r7-rabbitmq                    Up About a minute (healthy)
+ami-r7-telemetry-worker-1          Up 1 second
+
+================ 3. run_benchmark.sh mono 100 dg/s × 30 s (carga 1 min: 5.64) (21:36:07)
+mono: 3000 programados, 838 intentados
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_serie/mono-100/resumen.csv
+
+================ 3. run_benchmark.sh mono 250 dg/s × 30 s (carga 1 min: 3.61) (21:37:18)
+mono: 7500 programados, 906 intentados
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_serie/mono-250/resumen.csv
+
+================ 3. run_benchmark.sh mono 500 dg/s × 30 s (carga 1 min: 2.65) (21:38:30)
+mono: 15000 programados, 881 intentados
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_serie/mono-500/resumen.csv
+
+================ 3. run_benchmark.sh mono 1000 dg/s × 30 s (carga 1 min: 3.45) (21:39:41)
+mono: 30000 programados, 944 intentados
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_serie/mono-1000/resumen.csv
+
+================ 3. run_benchmark.sh dist1 100 dg/s × 30 s (carga 1 min: 2.97) (21:40:53)
+dist1: 3000 programados, 2103 intentados
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_serie/dist1-100/resumen.csv
+TelemetryQueue vacía tras 0 s
+
+================ 3. run_benchmark.sh dist1 250 dg/s × 30 s (carga 1 min: 4.89) (21:42:07)
+dist1: 7500 programados, 2113 intentados
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_serie/dist1-250/resumen.csv
+TelemetryQueue vacía tras 0 s
+
+================ 3. run_benchmark.sh dist1 500 dg/s × 30 s (carga 1 min: 3.65) (21:43:22)
+dist1: 15000 programados, 1889 intentados
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_serie/dist1-500/resumen.csv
+TelemetryQueue vacía tras 0 s
+
+================ 3. run_benchmark.sh dist1 1000 dg/s × 30 s (carga 1 min: 9.29) (21:44:40)
+dist1: 30000 programados, 2786 intentados
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_serie/dist1-1000/resumen.csv
+TelemetryQueue vacía tras 0 s
+
+================ Escalar a 2 telemetry-worker (21:45:55)
+NAME                        IMAGE                    COMMAND                  SERVICE            CREATED         STATUS                  PORTS
+ami-r7-telemetry-worker-1   eclipse-temurin:17-jre   "/__cacert_entrypoin…"   telemetry-worker   7 seconds ago   Up 1 second             
+ami-r7-telemetry-worker-2   eclipse-temurin:17-jre   "/__cacert_entrypoin…"   telemetry-worker   7 seconds ago   Up Less than a second   
+
+================ 3. run_benchmark.sh dist2 100 dg/s × 30 s (carga 1 min: 3.75) (21:46:07)
+dist2: 3000 programados, 2919 intentados
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_serie/dist2-100/resumen.csv
+TelemetryQueue vacía tras 0 s
+
+================ 3. run_benchmark.sh dist2 250 dg/s × 30 s (carga 1 min: 3.33) (21:47:22)
+dist2: 7500 programados, 2813 intentados
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_serie/dist2-250/resumen.csv
+TelemetryQueue vacía tras 0 s
+
+================ 3. run_benchmark.sh dist2 500 dg/s × 30 s (carga 1 min: 2.73) (21:48:36)
+dist2: 15000 programados, 2848 intentados
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_serie/dist2-500/resumen.csv
+TelemetryQueue vacía tras 0 s
+
+================ 3. run_benchmark.sh dist2 1000 dg/s × 30 s (carga 1 min: 2.07) (21:49:51)
+dist2: 30000 programados, 2960 intentados
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_serie/dist2-1000/resumen.csv
+TelemetryQueue vacía tras 0 s
+
+================ 4. Resumen (analyze_results.py --root) (21:51:06)
+/home/swarch/proyecto_final_ingsoft_Restrepo_Escudero_Cifuentes/bench_serie/resumen.csv
+run         mode   rate  duration_s  target  attempted  client_backpressure  http_2xx  http_non2xx_or_error  persisted_deadline  persisted_after_extra_10s  not_persisted_deadline  accepted_not_persisted  success_pct         missing_pct        http_mean_ms        http_p95_ms         visible_mean_ms     visible_p95_ms      visible_by_end_of_load  throughput_load_observed_dgps  throughput_window_dgps
+dist1-100   dist1  100   30          3000    2103       897                  2103      0                     2103                2103                       897                     0                       70.1                29.9               959.8790382806086   1194.624662399292   2889.827872365642   4271.546840667725   1787                    59.56666666666667              35.00338852982849     
+dist1-1000  dist1  1000  30          30000   2786       27214                2786      0                     2786                2786                       27214                   0                       9.286666666666667   90.71333333333334  728.1552074799329   1064.687967300415   1730.8807756433534  2696.9120502471924  2514                    83.8                           46.37524188309708     
+dist1-250   dist1  250   30          7500    2113       5387                 2113      0                     2113                2113                       5387                    0                       28.173333333333332  71.82666666666667  986.2468784249229   1216.4289951324463  1977.0479434708877  2952.4600505828857  1841                    61.36666666666667              35.14648730234745     
+dist1-500   dist1  500   30          15000   1889       13111                1889      0                     1889                1889                       13111                   0                       12.593333333333334  87.40666666666667  1092.0675986023919  1621.9139099121094  2194.43467851036    3537.7206802368164  1665                    55.5                           31.42171906411645     
+dist2-100   dist2  100   30          3000    2919       81                   2919      0                     2919                2919                       81                      0                       97.3                2.7                608.851696130714    824.1174221038818   1934.2298727404707  3116.1625385284424  2688                    89.6                           48.50635918753415     
+dist2-1000  dist2  1000  30          30000   2960       27040                2960      0                     2960                2960                       27040                   0                       9.866666666666667   90.13333333333334  681.841767720274    895.9946632385254   1732.924312916962   2728.2700538635254  2704                    90.13333333333334              49.23384392358837     
+dist2-250   dist2  250   30          7500    2813       4687                 2813      0                     2813                2813                       4687                    0                       37.50666666666667   62.49333333333333  717.3637761537434   1086.294412612915   1751.5713183684065  2767.024517059326   2608                    86.93333333333334              46.79136699709017     
+dist2-500   dist2  500   30          15000   2848       12152                2848      0                     2848                2848                       12152                   0                       18.986666666666668  81.01333333333334  711.5277313114552   962.7997875213623   1761.8044958858009  2732.0165634155273  2560                    85.33333333333333              47.39241319983085     
+mono-100    mono   100   30          3000    838        2162                 838       0                     838                 838                        2162                    0                       27.933333333333334  72.06666666666666  2685.8745477649077  5393.184423446655   3711.2496123962583  6193.650245666504   618                     20.6                           13.94004059301944     
+mono-1000   mono   1000  30          30000   944        29056                944       0                     944                 944                        29056                   0                       3.1466666666666665  96.85333333333334  2452.253944287866   3332.94939994812    3484.9964597467647  4684.566497802734   731                     24.366666666666667             15.703021099127604    
+mono-250    mono   250   30          7500    906        6594                 906       0                     906                 906                        6594                    0                       12.08               87.92              2486.1972371474008  4923.004865646362   3529.7060644389776  5758.040189743042   687                     22.9                           15.079596323394462    
+mono-500    mono   500   30          15000   881        14119                881       0                     881                 881                        14119                   0                       5.873333333333333   94.12666666666667  2584.6682211868338  5459.010601043701   3617.693652359771   6363.735198974609   655                     21.833333333333332             14.653322459926631    
+
+================ Carga del servidor (21:51:07)
+ 21:51:07 up 2 days, 13:42, 19 users,  load average: 1.52, 3.21, 3.01
+
+================ Bajar todo (21:51:07)
+ Network ami-bench-mono_default Removing 
+ Network ami-bench-mono_default Removed 
+ Volume ami-r7_operational-data Removed 
+ Network ami-r7_default Removed 
+sin contenedores de la prueba

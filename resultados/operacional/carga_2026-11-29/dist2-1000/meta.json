@@ -1,0 +1,12 @@
+{
+  "prefix": "bench-a6b7d8912a42464b9227f0024302868a-",
+  "mode": "dist2",
+  "rate": 1000,
+  "seconds": 30,
+  "grace": 30,
+  "threads": 64,
+  "timeout": 10,
+  "target": 30000,
+  "start_epoch": 1796006994.1460416,
+  "deadline_epoch": 1796007054.1460416
+}
