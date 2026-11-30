@@ -5,7 +5,7 @@
 # alarmas. La consola queda en 127.0.0.1:38091 para verla por túnel SSH:
 #   ssh -L 8081:127.0.0.1:38091 swarch@10.147.20.65   →   http://localhost:8081
 # Uso (en la carpeta del equipo):
-#   AMI_COD_ADMIN_PASSWORD=<la del equipo> bash cod_demo_205m05.sh start   (sin la variable, genera una al azar y la imprime)
+#   bash cod_demo_205m05.sh start   (admin / admin123; otra con AMI_COD_ADMIN_PASSWORD=...)
 #   bash cod_demo_205m05.sh stop
 # =============================================================================
 set -uo pipefail
@@ -14,8 +14,9 @@ DATASET=~/ingesoft_iv_proyecto_final_datos/dataset_anual_completo
 case "${1:-}" in
   start)
     PG=$(head -c 24 /dev/urandom | od -An -tx1 | tr -dc '0-9a-f')
-    # Contraseña fija si se da por entorno (AMI_COD_ADMIN_PASSWORD=... bash cod_demo_205m05.sh start); si no, una al azar.
-    ADMIN="${AMI_COD_ADMIN_PASSWORD:-cod-$(head -c 6 /dev/urandom | od -An -tx1 | tr -dc '0-9a-f')}"
+    # Credencial de DEMO acordada por el equipo: admin / admin123 (la consola solo escucha en 127.0.0.1 y se ve por
+    # túnel SSH). Se puede cambiar con AMI_COD_ADMIN_PASSWORD=... bash cod_demo_205m05.sh start.
+    ADMIN="${AMI_COD_ADMIN_PASSWORD:-admin123}"
     [ "${#ADMIN}" -ge 8 ] || { echo "La contraseña debe tener al menos 8 caracteres"; exit 1; }
     docker rm -f ami-cod-db >/dev/null 2>&1
     docker run -d --name ami-cod-db --cpus 1 -m 512m -p 127.0.0.1:35433:5432 \
@@ -33,7 +34,7 @@ case "${1:-}" in
     echo $! >> cod_demo.pids
     setsid nohup java -jar op/mm-sim.jar http://127.0.0.1:38090/telemetry 40 15 cod_demo_runtime/mm/pending.journal > cod_demo_mm.out 2>&1 < /dev/null &
     echo $! >> cod_demo.pids
-    if [ -n "${AMI_COD_ADMIN_PASSWORD:-}" ]; then echo "consola: http://127.0.0.1:38091/  usuario: admin  contraseña: la que se dio en AMI_COD_ADMIN_PASSWORD"; else echo "consola: http://127.0.0.1:38091/  usuario: admin  contraseña de esta demo: $ADMIN"; fi
+    if [ -n "${AMI_COD_ADMIN_PASSWORD:-}" ]; then echo "consola: http://127.0.0.1:38091/  usuario: admin  contraseña: la de AMI_COD_ADMIN_PASSWORD"; else echo "consola: http://127.0.0.1:38091/  usuario: admin  contraseña: admin123"; fi
     ;;
   stop)
     # Solo los procesos que lanzó esta demo (PID guardados al arrancar).
