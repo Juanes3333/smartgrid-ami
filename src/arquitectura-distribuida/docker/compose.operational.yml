@@ -10,6 +10,8 @@ x-op: &op
     AMI_PERSIST_URL: http://operational-persistence:8080/persist
   cpus: 1
   mem_limit: 512m
+  # Si un servicio cae (p. ej. la BD todavía no acepta conexiones), Docker lo reinicia.
+  restart: on-failure
 services:
   operational-db:
     image: postgres:16-alpine
@@ -20,7 +22,8 @@ services:
     volumes:
       - operational-data:/var/lib/postgresql/data
     healthcheck:
-      test: [CMD-SHELL, 'pg_isready -U smartgrid -d smartgrid']
+      # -h 127.0.0.1: solo responde el servidor definitivo, no el temporal que levanta la imagen al inicializar
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U smartgrid -d smartgrid']
       interval: 5s
       timeout: 5s
       retries: 20
