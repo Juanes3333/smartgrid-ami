@@ -15,7 +15,7 @@ export R7_DIST_DIR="$DIST" R7_UID="$(id -u)" R7_GID="$(id -g)"
 COMPOSE=(docker compose -p ami-r7 -f "$DIST/compose.r7.yml")
 
 wait_healthy() {
-  for _ in $(seq 1 60); do
+  for _ in $(seq 1 120); do
     [ "$(docker inspect -f '{{.State.Health.Status}}' "$1" 2>/dev/null)" = "healthy" ] && return 0
     sleep 2
   done

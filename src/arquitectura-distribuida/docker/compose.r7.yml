@@ -34,8 +34,9 @@ services:
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
       # Cada chequeo arranca una VM de Erlang (~1 s de CPU): cada 5 s pesaba en el servidor compartido.
-      start_period: 10s
-      start_interval: 3s
+      # Mientras arranca (hasta 3 min con el servidor cargado) se chequea cada 5 s; después, cada 60 s.
+      start_period: 180s
+      start_interval: 5s
       interval: 60s
       timeout: 10s
       retries: 24

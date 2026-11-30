@@ -1,0 +1,61 @@
+
+================ 0. Artefactos (18:52:29)
+op/operational.jar 2094451 B sha256=148420790c25d723
+op/sm-sim.jar 17397 B sha256=ae03e14f479c49b8
+op/mm-sim.jar 17397 B sha256=53dfd732d8c4075f
+op/ft-sim.jar 17401 B sha256=aec433d18a2b28dd
+clases en operational.jar: 16
+carga:  18:52:29 up 2 days, 10:43, 19 users,  load average: 9.53, 9.55, 11.95
+
+================ 1. RabbitMQ + BD histórica (18:52:29)
+ Network ami-r7_default Creating 
+ Network ami-r7_default Created 
+ Container ami-r7-rabbitmq Creating 
+ Container ami-r7-historical-db Creating 
+ Container ami-r7-historical-db Created 
+ Container ami-r7-rabbitmq Created 
+ Container ami-r7-rabbitmq Starting 
+ Container ami-r7-historical-db Starting 
+ Container ami-r7-rabbitmq Started 
+ Container ami-r7-historical-db Started 
+stack ami-r7 arriba: name AnalyticsTaskQueue AnalyticsResultQueue TelemetryQueue FieldReportQueue CriticalEventQueue DeadLetterQueue 
+
+================ 2. Stack operativo (18:54:18)
+ Container ami-r7-gateway-1 Starting 
+ Container ami-r7-operational-db-1 Started 
+ Container ami-r7-gateway-1 Started 
+ Container ami-r7-operational-db-1 Healthy 
+ Container ami-r7-operational-persistence-1 Starting 
+ Container ami-r7-operational-persistence-1 Started 
+ Container ami-r7-telemetry-worker-1 Starting 
+ Container ami-r7-critical-event-worker-1 Starting 
+ Container ami-r7-field-report-worker-1 Starting 
+ Container ami-r7-telemetry-worker-1 Started 
+ Container ami-r7-critical-event-worker-1 Started 
+ Container ami-r7-field-report-worker-1 Started 
+gateway /health: gateway running
+persistencia /metrics: 
+
+================ 3. Estado de los contenedores (18:57:08)
+NAME                             STATUS                   PORTS
+ami-r7-critical-event-worker-1   Up 2 minutes             
+ami-r7-field-report-worker-1     Up 2 minutes             
+ami-r7-gateway-1                 Up 2 minutes             127.0.0.1:38081->8080/tcp
+ami-r7-historical-db             Up 4 minutes (healthy)   5432/tcp
+ami-r7-operational-db-1          Up 2 minutes (healthy)   5432/tcp
+ami-r7-rabbitmq                  Up 4 minutes (healthy)   4369/tcp, 5671-5672/tcp, 15671-15672/tcp, 15691-15692/tcp, 25672/tcp
+ami-r7-telemetry-worker-1        Up 2 minutes             
+
+================ 4. Simuladores (sm y mm en paralelo, 2 rondas cada 10 s, sm con alarmas; ft 1 reporte) (18:57:09)
+-- sm: 1 líneas; confirmed=0 pending=0
+-- mm: 357 líneas; confirmed=0 pending=135
+      2 pending 0218ccad-3c8e-4ed0-a7de-8194de69e4e1 HttpTimeoutException
+      3 pending 039d8771-c9c3-471c-ae0a-faed1305eb22 HttpTimeoutException
+      2 pending 04632c7a-4bce-4acf-beb5-2c00dcd17a2f HttpTimeoutException
+-- ft: 5 líneas; confirmed=0 pending=0
+
+================ Bajar el stack (operativo + R7) y borrar la BD de prueba (19:06:07)
+ Network ami-r7_default Removing 
+ Volume ami-r7_operational-data Removed 
+ Network ami-r7_default Removed 
+sin contenedores ami-r7
